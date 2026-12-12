@@ -26,7 +26,7 @@ import {
 export interface NavItem {
   label: string;
   icon: LucideIcon;
-  to?: '/problems' | '/hosts';
+  to?: '/problems' | '/hosts' | '/latest-data';
 }
 
 export interface NavSection {
@@ -43,7 +43,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'Dashboards', icon: LayoutDashboard },
       { label: 'Problems', icon: TriangleAlert, to: '/problems' },
       { label: 'Hosts', icon: Server, to: '/hosts' },
-      { label: 'Latest data', icon: Activity },
+      { label: 'Latest data', icon: Activity, to: '/latest-data' },
       { label: 'Maps', icon: Map },
     ],
   },

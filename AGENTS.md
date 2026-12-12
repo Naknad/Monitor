@@ -104,7 +104,9 @@ Zabbix server / proxy (src/, C)  ───────────────�
 2. **Мониторинг** — Dashboards с виджетами, Latest data, графики (uPlot), Maps, Triggers,
    селектор времени, полные фильтры. *(готово: acknowledge проблем, страница деталей проблемы
    с историей действий, тегами и сменой severity — замещают `CControllerPopupAcknowledgeCreate`
-   и историю `tr_events.php`)*
+   и историю `tr_events.php`; Latest data — фильтры по хосту/имени/состоянию, последние значения
+   с units и value maps, change, interval, теги — замещает `CControllerLatestView` и
+   `CControllerLatestViewData` в части списка; графики, subfilters и Execute now — позже)*
 3. **Конфигурация** — Templates, Host groups, Maintenance, Actions, Discovery, Services/SLA.
 4. **Администрирование** — Users/Roles/Groups, Authentication (LDAP/SAML/MFA), Media types,
    Scripts, Audit, Housekeeping, Queue, отчёты.

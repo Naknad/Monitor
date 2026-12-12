@@ -77,6 +77,43 @@ describe('app rendering', () => {
     expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument();
   });
 
+  it('renders the latest data page with item values', async () => {
+    session.set(TEST_SESSION);
+    mockApiResult([
+      {
+        itemid: '300',
+        hostid: '1',
+        name: 'CPU load',
+        name_resolved: 'CPU load',
+        key_: 'system.cpu.load',
+        type: '0',
+        delay: '1m',
+        history: '90d',
+        trends: '365d',
+        value_type: '0',
+        units: '',
+        state: '1',
+        error: 'Unsupported item key.',
+        lastclock: '1000',
+        lastvalue: '1.5',
+        prevvalue: '1.0',
+        hosts: [{ hostid: '1', name: 'demo-app' }],
+        tags: [{ tag: 'scope', value: 'cpu' }],
+        valuemap: [],
+      },
+    ]);
+
+    renderApp('/latest-data');
+
+    expect(await screen.findByText('CPU load')).toBeInTheDocument();
+    expect(screen.getByText('demo-app')).toBeInTheDocument();
+    expect(screen.getByText('1.5')).toBeInTheDocument();
+    expect(screen.getByText('+0.5')).toBeInTheDocument();
+    expect(screen.getByText('Unsupported item key.')).toBeInTheDocument();
+    expect(screen.getByText('scope: cpu')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Latest data' })).toBeInTheDocument();
+  });
+
   it('renders problem details with history and the acknowledge form', async () => {
     session.set(TEST_SESSION);
     mockApiResult([

@@ -6,8 +6,8 @@ const AGE_UNITS = [
   { suffix: 's', seconds: 1 },
 ] as const;
 
-export function formatAge(unixSeconds: number, nowMs: number = Date.now()): string {
-  let remaining = Math.max(0, Math.floor(nowMs / 1000) - unixSeconds);
+export function formatDuration(totalSeconds: number): string {
+  let remaining = Math.max(0, Math.floor(totalSeconds));
   const parts: string[] = [];
 
   for (const unit of AGE_UNITS) {
@@ -22,6 +22,10 @@ export function formatAge(unixSeconds: number, nowMs: number = Date.now()): stri
   }
 
   return parts.length > 0 ? parts.join(' ') : '0s';
+}
+
+export function formatAge(unixSeconds: number, nowMs: number = Date.now()): string {
+  return formatDuration(Math.floor(nowMs / 1000) - unixSeconds);
 }
 
 export function formatTimestamp(unixSeconds: number): string {

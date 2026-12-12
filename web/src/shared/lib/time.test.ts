@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vitest';
-import { formatAge, formatTimestamp } from './time';
+import { formatAge, formatDuration, formatTimestamp } from './time';
 
 const NOW_MS = new Date(2026, 11, 12, 12, 0, 0).getTime();
 const NOW_S = NOW_MS / 1000;
@@ -15,6 +15,19 @@ describe('formatAge', () => {
   it('clamps future timestamps to zero', () => {
     expect(formatAge(NOW_S + 60, NOW_MS)).toBe('0s');
     expect(formatAge(NOW_S, NOW_MS)).toBe('0s');
+  });
+});
+
+describe('formatDuration', () => {
+  it('shows the two largest non-zero units', () => {
+    expect(formatDuration(90)).toBe('1m 30s');
+    expect(formatDuration(2 * 3600 + 5 * 60)).toBe('2h 5m');
+    expect(formatDuration(3 * 86_400)).toBe('3d');
+  });
+
+  it('clamps negative and zero durations', () => {
+    expect(formatDuration(-60)).toBe('0s');
+    expect(formatDuration(0)).toBe('0s');
   });
 });
 

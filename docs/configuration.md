@@ -20,8 +20,8 @@ reverse proxy ([getting-started.md](getting-started.md), раздел 6). Cross-
 
 | Параметр | Значение | Где |
 |---|---|---|
-| Интервал автообновления списков | 30 с | `REFRESH_INTERVAL_MS` в `features/problems/problems-page.tsx`, `features/hosts/hosts-page.tsx` |
-| Размер страницы списков | 100 | `PAGE_SIZE` в `features/problems/api.ts`, `features/hosts/api.ts` |
+| Интервал автообновления списков | 30 с | `REFRESH_INTERVAL_MS` в `features/problems/problems-page.tsx`, `features/hosts/hosts-page.tsx`, `features/latest-data/latest-data-page.tsx` |
+| Размер страницы списков | 100 | `PAGE_SIZE` в `features/problems/api.ts`, `features/hosts/api.ts`, `features/latest-data/api.ts` |
 | Ключ сессии | `monitor.session` (sessionStorage) | `shared/api/session.ts` |
 | Ключ темы | `monitor.theme` (localStorage) | `shared/lib/theme.ts` |
 
