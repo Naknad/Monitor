@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { describe, expect, it } from 'vitest';
+import { formatAge, formatTimestamp } from './time';
+
+const NOW_MS = new Date(2026, 11, 12, 12, 0, 0).getTime();
+const NOW_S = NOW_MS / 1000;
+
+describe('formatAge', () => {
+  it('shows the two largest non-zero units', () => {
+    expect(formatAge(NOW_S - 90, NOW_MS)).toBe('1m 30s');
+    expect(formatAge(NOW_S - (2 * 3600 + 5 * 60), NOW_MS)).toBe('2h 5m');
+    expect(formatAge(NOW_S - 3 * 86_400, NOW_MS)).toBe('3d');
+  });
+
+  it('clamps future timestamps to zero', () => {
+    expect(formatAge(NOW_S + 60, NOW_MS)).toBe('0s');
+    expect(formatAge(NOW_S, NOW_MS)).toBe('0s');
+  });
+});
+
+describe('formatTimestamp', () => {
+  it('renders local time as YYYY-MM-DD HH:mm:ss', () => {
+    const unixSeconds = new Date(2026, 0, 15, 9, 5, 3).getTime() / 1000;
+
+    expect(formatTimestamp(unixSeconds)).toBe('2026-01-15 09:05:03');
+  });
+});

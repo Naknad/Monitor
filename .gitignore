@@ -417,3 +417,11 @@ ui/tests/composer.*
 ui/tests/vendor
 ui/tests/.phpunit.result.cache
 .cache
+
+# Monitor web frontend
+web/node_modules/
+web/dist/
+web/coverage/
+web/.env.local
+web/.env.*.local
+web/src/routeTree.gen.ts
