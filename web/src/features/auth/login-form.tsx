@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { Activity } from 'lucide-react';
+import { Activity } from '@/shared/ui/icons';
 import { ApiError } from '@/shared/api/rpc';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Link } from '@tanstack/react-router';
-import { Activity } from 'lucide-react';
+import { Activity } from '@/shared/ui/icons';
 import { cn } from '@/shared/lib/cn';
 import { NAV_SECTIONS } from './nav';
 

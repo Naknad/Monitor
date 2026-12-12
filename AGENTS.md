@@ -34,6 +34,9 @@ Zabbix server / proxy (src/, C)  ───────────────�
   Клиент обязан сбросить локальную сессию и вернуть пользователя на логин.
 - Сессия: `user.login` → sessionid; валидация/профиль — `user.checkAuthentication({sessionid})`;
   завершение — `user.logout`.
+- `event.get` не возвращает `r_clock`: время восстановления события берётся отдельным
+  запросом `event.get({eventids: [r_eventid], output: ['eventid','clock']})`.
+- Zabbix 8.0 требует MySQL ≥ 8.4 либо PostgreSQL ≥ 13; dev-сервер использует PostgreSQL.
 - Источник истины по методам и полям — код сервисов `ui/include/classes/api/services/C*.php`
   (правила `$api_input_rules`, `OUTPUT_FIELDS`). Не угадывать поля — сверяться с сервисом.
 

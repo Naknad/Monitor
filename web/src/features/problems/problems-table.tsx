@@ -35,7 +35,9 @@ export function ProblemsTable({ problems }: { problems: Problem[] }) {
             <TD className="whitespace-nowrap">{formatTimestamp(problem.clock)}</TD>
             <TD className="whitespace-nowrap">
               {problem.resolved
-                ? formatAge(problem.clock, problem.r_clock * 1000)
+                ? problem.recoveryClock !== undefined
+                  ? formatAge(problem.clock, problem.recoveryClock * 1000)
+                  : '—'
                 : formatAge(problem.clock)}
             </TD>
             <TD>

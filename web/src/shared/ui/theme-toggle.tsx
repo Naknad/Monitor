@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from 'react';
-import { Moon, Sun } from 'lucide-react';
+import { Moon, Sun } from '@/shared/ui/icons';
 import { applyTheme, currentTheme, type Theme } from '@/shared/lib/theme';
 import { Button } from './button';
 

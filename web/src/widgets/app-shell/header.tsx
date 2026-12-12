@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { LogOut } from 'lucide-react';
+import { LogOut } from '@/shared/ui/icons';
 import type { SessionUser } from '@/shared/api/session';
 import { Button } from '@/shared/ui/button';
 import { ThemeToggle } from '@/shared/ui/theme-toggle';

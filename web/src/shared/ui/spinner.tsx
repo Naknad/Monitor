@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/shared/ui/icons';
 import { cn } from '@/shared/lib/cn';
 
 export function Spinner({ className }: { className?: string }) {

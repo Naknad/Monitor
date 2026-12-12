@@ -21,7 +21,7 @@ import {
   Wrench,
   Zap,
   type LucideIcon,
-} from 'lucide-react';
+} from '@/shared/ui/icons';
 
 export interface NavItem {
   label: string;
