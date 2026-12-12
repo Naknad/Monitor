@@ -2,6 +2,7 @@
 // Per-icon public subpaths keep the dev module graph small: the barrel entry
 // pulls ~1500 modules, and prebundling lucide duplicates React (see vite.config.ts).
 export { default as Activity } from 'lucide-react/icons/activity';
+export { default as ArrowLeft } from 'lucide-react/icons/arrow-left';
 export { default as Bell } from 'lucide-react/icons/bell';
 export { default as FileStack } from 'lucide-react/icons/file-stack';
 export { default as Gauge } from 'lucide-react/icons/gauge';

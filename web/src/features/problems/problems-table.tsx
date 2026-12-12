@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Link } from '@tanstack/react-router';
 import { formatAge, formatTimestamp } from '@/shared/lib/time';
 import { Badge } from '@/shared/ui/badge';
 import { SeverityBadge } from '@/shared/ui/severity-badge';
@@ -29,7 +30,13 @@ export function ProblemsTable({ problems }: { problems: Problem[] }) {
               className="max-w-md truncate font-medium text-slate-900 dark:text-slate-100"
               title={problem.name}
             >
-              {problem.name}
+              <Link
+                to="/problems/$eventid"
+                params={{ eventid: problem.eventid }}
+                className="hover:underline"
+              >
+                {problem.name}
+              </Link>
             </TD>
             <TD>{problem.hosts.map((host) => host.name).join(', ')}</TD>
             <TD className="whitespace-nowrap">{formatTimestamp(problem.clock)}</TD>

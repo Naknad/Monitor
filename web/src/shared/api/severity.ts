@@ -17,3 +17,9 @@ export const SEVERITY_META: Record<Severity, SeverityMeta> = {
   4: { label: 'High', color: '#E97659' },
   5: { label: 'Disaster', color: '#E45959' },
 };
+
+export function severityLabel(value: number): string {
+  return (SEVERITIES as readonly number[]).includes(value)
+    ? SEVERITY_META[value as Severity].label
+    : String(value);
+}

@@ -100,7 +100,9 @@ Zabbix server / proxy (src/, C)  ───────────────�
 1. **Фундамент** — каркас SPA, JSON-RPC клиент, аутентификация, оболочка, Problems, Hosts.
    *(готово: логин/логаут, сессия, Problems с фильтром по severity и автообновлением, Hosts с поиском)*
 2. **Мониторинг** — Dashboards с виджетами, Latest data, графики (uPlot), Maps, Triggers,
-   acknowledge проблем, селектор времени, полные фильтры.
+   селектор времени, полные фильтры. *(готово: acknowledge проблем, страница деталей проблемы
+   с историей действий, тегами и сменой severity — замещают `CControllerPopupAcknowledgeCreate`
+   и историю `tr_events.php`)*
 3. **Конфигурация** — Templates, Host groups, Maintenance, Actions, Discovery, Services/SLA.
 4. **Администрирование** — Users/Roles/Groups, Authentication (LDAP/SAML/MFA), Media types,
    Scripts, Audit, Housekeeping, Queue, отчёты.

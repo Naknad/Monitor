@@ -76,4 +76,43 @@ describe('app rendering', () => {
 
     expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument();
   });
+
+  it('renders problem details with history and the acknowledge form', async () => {
+    session.set(TEST_SESSION);
+    mockApiResult([
+      {
+        eventid: '100',
+        name: 'Demo problem',
+        severity: '4',
+        clock: '1000',
+        r_eventid: '0',
+        acknowledged: '1',
+        opdata: '',
+        hosts: [{ hostid: '1', name: 'demo-app' }],
+        tags: [{ tag: 'scope', value: 'demo' }],
+        acknowledges: [
+          {
+            acknowledgeid: '1',
+            userid: '1',
+            clock: '1100',
+            message: 'looking into it',
+            action: '2',
+            old_severity: '4',
+            new_severity: '4',
+            username: 'admin',
+            name: '',
+            surname: '',
+          },
+        ],
+        relatedObject: { triggerid: '5', description: 'expr', manual_close: '1' },
+      },
+    ]);
+
+    renderApp('/problems/100');
+
+    expect(await screen.findByText('looking into it')).toBeInTheDocument();
+    expect(screen.getByText('scope: demo')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Update problem' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Close problem')).toBeEnabled();
+  });
 });
