@@ -45,6 +45,8 @@ Zabbix server / proxy (src/, C)  ───────────────�
 | Путь | Назначение |
 |---|---|
 | `web/` | React SPA — новый интерфейс, вся новая работа здесь |
+| `infra/` | Переносимые скрипты развёртывания: headless VBox-appliance с Zabbix 8.0 для Windows-хостов |
+| `docs/` | Документация и руководство пользователя (запуск, настройка, эксплуатация) |
 | `ui/` | PHP-интерфейс Zabbix (замещается) + JSON-RPC endpoint (остаётся) |
 | `src/`, `include/` | Zabbix server/proxy/agent на C — не трогаем |
 | `create/`, `database/` | Схема БД и патчи — не трогаем |

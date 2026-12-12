@@ -1,0 +1,139 @@
+# Установка и первый запуск
+
+Руководство рассчитано на Windows-хост (основной сценарий проекта); SPA собирается
+и на любой ОС с Node.js.
+
+## 1. Требования
+
+| Компонент | Требование | Зачем |
+|---|---|---|
+| Node.js | 22+ (npm идёт в комплекте) | сборка и дев-сервер SPA |
+| VirtualBox | 7.x | бэкенд-appliance (если нет готового Zabbix) |
+| OpenSSH client | `ssh`, `scp`, `ssh-keygen` (опциональный компонент Windows 10+) | управление VM |
+| curl | встроен в Windows 10+ | загрузка cloud-образа |
+| PowerShell | 5.1+ | скрипт appliance |
+|_RAM/диск_ | ~4 ГБ свободной RAM, ~25 ГБ диска | VM appliance |
+
+Готовый Zabbix 8.0 вместо appliance: нужен работающий frontend с JSON-RPC API
+(`api_jsonrpc.php`) и БД MySQL ≥ 8.4 либо PostgreSQL ≥ 13 (требование Zabbix 8.0).
+
+## 2. Поднять бэкенд
+
+### Вариант A — appliance одной командой (рекомендуется)
+
+Из корня репозитория:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File infra\setup-monitor-vm.ps1
+```
+
+Скрипт скачает Ubuntu 24.04 cloud-образ, создаст headless VM, установит Zabbix 8.0
+(server + frontend + agent2) на PostgreSQL 16, применит hardening, заменит дефолтный
+пароль Admin сгенерированным и проверит API. Подробности и параметры —
+[infra/README.md](../infra/README.md) и [configuration.md](configuration.md).
+
+По умолчанию доступно только с localhost:
+
+- frontend: `http://127.0.0.1:8080/zabbix`
+- API: `http://127.0.0.1:8080/zabbix/api_jsonrpc.php`
+- SSH: `ssh -i <WorkDir>\vm_key -p 2222 ubuntu@127.0.0.1`
+
+Логин и пароль Admin — в `<WorkDir>\credentials.json` (каталог с user-only ACL).
+Для стокового Zabbix дефолт `Admin/zabbix`: смените пароль сразу после первого входа.
+
+### Вариант B — существующий Zabbix 8.0
+
+Убедитесь, что API отвечает:
+
+```powershell
+curl -s -X POST http://<host>/zabbix/api_jsonrpc.php -H "Content-Type: application/json-rpc" -d "{\"jsonrpc\":\"2.0\",\"method\":\"apiinfo.version\",\"params\":{},\"id\":1}"
+```
+
+Ожидаемый ответ: `{"jsonrpc":"2.0","result":"8.0.0",...}`.
+
+## 3. Запустить SPA
+
+```sh
+cd web
+npm install
+copy .env.example .env.local   # Windows; в POSIX: cp .env.example .env.local
+```
+
+В `.env.local` укажите адрес frontend бэкенда (допускается префикс пути):
+
+```ini
+VITE_API_TARGET=http://127.0.0.1:8080/zabbix
+```
+
+Дев-сервер проксирует `/api_jsonrpc.php` на этот адрес, поэтому CORS не нужен.
+
+```sh
+npm run dev
+```
+
+Откройте http://localhost:5173 и войдите учётной записью Zabbix. Если порт 5173 занят,
+Vite возьмёт следующий свободный (5174…) — смотрите адрес в выводе сервера.
+
+## 4. Первые шаги в интерфейсе
+
+- **Problems** — список проблем с автообновлением (30 с). Фильтры-severity включаются
+  кликом по чипу; «Hide resolved» скрывает решённые. Клик по имени проблемы открывает
+  детали: теги, история действий, форма обновления (сообщение, severity, acknowledge,
+  закрытие — если триггер разрешает manual close).
+- **Hosts** — поиск по имени, availability, группы, статус мониторинга и обслуживания.
+- Переключатель темы и «Sign out» — в шапке справа.
+- Сессия хранится в sessionStorage вкладки: закрытие вкладки завершает сессию;
+  истёкшая на сервере сессия автоматически возвращает на логин.
+
+Пункты меню без реализации отображаются приглушёнными — это карта паритета с PHP UI.
+
+## 5. Проверки и сборка
+
+```sh
+npm run check     # lint + тесты (включая render-тесты) + typecheck + продакшен-сборка
+npm run test      # только тесты
+npm run build     # продакшен-сборка в web/dist
+npm run preview   # локальный просмотр собранного dist
+```
+
+Render-тесты поднимают настоящий роутер в jsdom и проверяют рендер логина,
+оболочки и деталей проблемы — регрессии рендера ловятся в `check`, а не в браузере.
+
+## 6. Продакшен-размещение SPA
+
+Соберите `npm run build` и раздайте `web/dist` **с того же origin**, что и
+`api_jsonrpc.php` (reverse proxy). Пример nginx (TLS добавьте по месту):
+
+```nginx
+server {
+    listen 80;
+    server_name monitor.example.org;
+
+    root /var/www/monitor;          # содержимое web/dist
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ /index.html;   # SPA-маршруты
+    }
+
+    location /api_jsonrpc.php {
+        proxy_pass http://127.0.0.1:8080/zabbix/api_jsonrpc.php;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+}
+```
+
+Альтернатива — cross-origin: endpoint Zabbix отдаёт `Access-Control-Allow-Origin: *`,
+поэтому SPA может жить отдельно; тогда в сборке нужен абсолютный адрес API
+(см. [configuration.md](configuration.md)). Предпочтителен same-origin: меньше
+поверхности атаки и нет CORS-нюансов с заголовком Authorization.
+
+Перед открытием наружу: TLS на reverse proxy, сменённые пароли, осознанный
+`-BindAddress` appliance и firewall (см. [operations.md](operations.md)).
+
+## 7. Дальше
+
+- Настройка и параметры: [configuration.md](configuration.md).
+- Эксплуатация и диагностика: [operations.md](operations.md).
+- Архитектура и конвенции разработки: [AGENTS.md](../AGENTS.md).

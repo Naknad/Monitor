@@ -9,8 +9,23 @@ PHP-фронтенд замещается SPA на React + TypeScript, рабо�
 ## Структура
 
 - `web/` — новый интерфейс (React 19, Vite, TanStack Router/Query, Tailwind CSS).
+- `infra/` — скрипты развёртывания бэкенд-appliance (headless VirtualBox + Zabbix 8.0) для Windows.
+- `docs/` — документация и руководство пользователя.
 - `ui/` — PHP-интерфейс Zabbix (постепенно замещается) и JSON-RPC endpoint.
 - `src/` — Zabbix server/proxy/agent.
+
+## Документация
+
+- [docs/README.md](docs/README.md) — карта документации и текущее состояние интерфейса.
+- [docs/getting-started.md](docs/getting-started.md) — установка и первый запуск.
+- [docs/configuration.md](docs/configuration.md) — настройка SPA, appliance и гостя.
+- [docs/operations.md](docs/operations.md) — эксплуатация, логи, бэкапы, диагностика.
+
+Быстрый путь к бэкенду на Windows-машине:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File infra\setup-monitor-vm.ps1
+```
 
 ## Разработка интерфейса
 
