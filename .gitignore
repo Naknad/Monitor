@@ -422,6 +422,32 @@ ui/tests/.phpunit.result.cache
 web/node_modules/
 web/dist/
 web/coverage/
+web/.env
 web/.env.local
 web/.env.*.local
 web/src/routeTree.gen.ts
+*.tsbuildinfo
+web/.vite/
+web/.eslintcache
+npm-debug.log*
+
+# Local tool state
+.qwen/
+
+# Secrets / local credentials
+credentials.json
+vm_key
+vm_key.pub
+
+# VM artifacts if -WorkDir ever points inside the repo
+monitor-vm/
+*.vdi
+*.vmdk
+*.vhd
+*.iso
+*.qcow2
+
+# OS junk
+Thumbs.db
+Desktop.ini
+.DS_Store

@@ -6,11 +6,13 @@ const hostSchema = z.object({
   hostid: z.string(),
   host: z.string(),
   name: z.string(),
-  status: z.coerce.number(),
-  maintenance_status: z.coerce.number(),
-  available: z.coerce.number(),
-  active_available: z.coerce.number(),
-  groups: z.array(z.object({ groupid: z.string(), name: z.string() })).default([]),
+  status: z.coerce.number().default(0),
+  // Zabbix omits availability fields for hosts that were never polled passively;
+  // default them so an active-only host still parses instead of failing the array.
+  maintenance_status: z.coerce.number().default(0),
+  available: z.coerce.number().default(0),
+  active_available: z.coerce.number().default(0),
+  hostgroups: z.array(z.object({ groupid: z.string(), name: z.string() })).default([]),
 });
 
 export type Host = z.infer<typeof hostSchema>;
@@ -30,7 +32,7 @@ const PAGE_SIZE = 100;
 export function fetchHosts(search: string): Promise<Host[]> {
   return rpcCall<unknown>('host.get', {
     output: OUTPUT_FIELDS,
-    selectGroups: ['groupid', 'name'],
+    selectHostGroups: ['groupid', 'name'],
     sortfield: ['name'],
     sortorder: 'ASC',
     limit: PAGE_SIZE,

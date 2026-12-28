@@ -3,5 +3,6 @@
     "allow": [
       "Read(//C:/Program Files/Zabbix Agent 2/**)"
     ]
-  }
+  },
+  "$version": 4
 }

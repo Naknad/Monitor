@@ -46,7 +46,7 @@ export function HostsTable({ hosts }: { hosts: Host[] }) {
                 <div className="text-xs text-slate-400 dark:text-slate-500">{host.host}</div>
               )}
             </TD>
-            <TD>{host.groups.map((group) => group.name).join(', ')}</TD>
+            <TD>{host.hostgroups.map((group) => group.name).join(', ')}</TD>
             <TD>
               <Availability available={host.available} activeAvailable={host.active_available} />
             </TD>
