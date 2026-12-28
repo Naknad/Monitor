@@ -150,4 +150,5 @@ server {
 
 - Настройка и параметры: [configuration.md](configuration.md).
 - Эксплуатация и диагностика: [operations.md](operations.md).
+- Подключение наблюдаемых машин: [agent2.md](agent2.md).
 - Архитектура и конвенции разработки: [AGENTS.md](../AGENTS.md).

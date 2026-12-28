@@ -69,6 +69,8 @@ Zabbix server / proxy (src/, C)  ───────────────�
 - TanStack Router (file-based маршруты в `src/routes/`, типобезопасная навигация),
   TanStack Query (серверное состояние, кэш, автообновление).
 - Tailwind CSS v4; UI-примитивы в `src/shared/ui/` (без тяжёлых компонентных библиотек).
+  Цветовые темы (15: Default, Dracula, One Dark Pro, Catppuccin, Gruvbox, Ayu) — remap
+  палитры через `:root[data-theme]` в `src/themes.css`; реестр тем — `shared/lib/theme.ts`.
 - Zod — валидация ответов API на границе системы.
 - Vitest + Testing Library — тесты; ESLint (flat config) + Prettier — статический контроль.
 - Графики временных рядов (фаза 2): uPlot. i18n: EN/RU, словари в `shared/lib/locales/`

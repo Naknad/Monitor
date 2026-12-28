@@ -20,14 +20,29 @@ reverse proxy ([getting-started.md](getting-started.md), раздел 6). Cross-
 
 | Параметр | Значение | Где |
 |---|---|---|
-| Интервал автообновления списков | 30 с | `REFRESH_INTERVAL_MS` в `features/problems/problems-page.tsx`, `features/hosts/hosts-page.tsx`, `features/latest-data/latest-data-page.tsx` |
-| Размер страницы списков | 100 | `PAGE_SIZE` в `features/problems/api.ts`, `features/hosts/api.ts`, `features/latest-data/api.ts` |
+| Интервал автообновления списков | 30 с | `REFRESH_INTERVAL_MS` в страницах features |
+| Размер страницы списков | 100 | `PAGE_SIZE`; Latest data выбирает до 1000 items (`SEARCH_LIMIT`) для subfilters, показывает по 100 |
 | Ключ сессии | `monitor.session` (sessionStorage) | `shared/api/session.ts` |
 | Ключ темы | `monitor.theme` (localStorage) | `shared/lib/theme.ts` |
+| Ключ языка | `monitor.locale` (localStorage) | `shared/lib/i18n.ts` |
 
 Сессия tab-scoped: закрытие вкладки завершает её; истёкшая серверная сессия
-сбрасывается клиентом автоматически с возвратом на логин. Тема по умолчанию —
-системная (`prefers-color-scheme`), переключатель сохраняет выбор в localStorage.
+сбрасывается клиентом автоматически с возвратом на логин.
+
+### Цветовые темы и язык
+
+Тема и язык восстанавливаются при старте (`initTheme()` в `main.tsx`); переключатели
+в шапке сохраняют выбор в localStorage. Язык при первом входе определяется по языку
+браузера (ru → русский, иначе английский).
+
+Темы (15): Default Light/Dark, Dracula, One Dark Pro, Catppuccin Mocha/Macchiato,
+Gruvbox Dark Hard/Medium/Soft, Gruvbox Light Hard/Medium/Soft, Ayu Dark/Mirage/Light.
+Механизм: Tailwind v4 резолвит цветовые утилиты через `var(--color-*)`, поэтому тема —
+это блок `:root[data-theme='…']` в `web/src/themes.css`, переопределяющий палитру
+(slate/sky/white + emerald/red/amber для бейджей). Компоненты не меняются; класс
+`.dark` (вариант `dark:`) ставится для всех тёмных тем. Новая тема = блок палитры +
+запись в `THEME_MAP` (`shared/lib/theme.ts`). Графики uPlot берут цвета из тех же
+переменных (`graph-chart.tsx`).
 
 Профильные настройки Zabbix (`refresh`, `rows_per_page`) читаются из API при логине,
 но пока не применяются к спискам — фиксированные 30 с/100 строк; применение

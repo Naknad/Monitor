@@ -6,6 +6,7 @@ import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/rea
 import { routeTree } from './routeTree.gen';
 import { session, type Session } from './shared/api/session';
 import { setLocale } from './shared/lib/i18n';
+import { applyTheme } from './shared/lib/theme';
 
 // jsdom has no canvas; the graph page only needs uPlot's lifecycle surface.
 vi.mock('uplot', () => ({
@@ -99,6 +100,7 @@ afterEach(() => {
   cleanup();
   session.clear();
   setLocale('en');
+  applyTheme('default-light');
   vi.unstubAllGlobals();
 });
 
@@ -211,6 +213,22 @@ describe('app rendering', () => {
     expect(screen.getByRole('button', { name: 'Выйти' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Последние данные' })).toBeInTheDocument();
     expect(await screen.findByText('Нет проблем, соответствующих фильтрам.')).toBeInTheDocument();
+  });
+
+  it('switches color themes from the header picker', async () => {
+    session.set(TEST_SESSION);
+    mockApiResult([]);
+
+    renderApp('/problems');
+
+    const picker = await screen.findByLabelText('Color theme');
+    fireEvent.change(picker, { target: { value: 'dracula' } });
+    expect(document.documentElement.dataset.theme).toBe('dracula');
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+
+    fireEvent.change(picker, { target: { value: 'ayu-light' } });
+    expect(document.documentElement.dataset.theme).toBe('ayu-light');
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
   });
 
   it('renders the host groups page with host counters', async () => {

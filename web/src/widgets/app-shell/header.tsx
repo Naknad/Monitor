@@ -3,7 +3,7 @@ import { LogOut } from '@/shared/ui/icons';
 import type { SessionUser } from '@/shared/api/session';
 import { useI18n, type Locale } from '@/shared/lib/i18n';
 import { Button } from '@/shared/ui/button';
-import { ThemeToggle } from '@/shared/ui/theme-toggle';
+import { ThemePicker } from '@/shared/ui/theme-picker';
 
 function displayName(user: SessionUser): string {
   const fullName = [user.name, user.surname].filter(Boolean).join(' ');
@@ -24,7 +24,7 @@ export function Header({ user, onLogout }: { user: SessionUser; onLogout: () => 
         <option value="en">English</option>
         <option value="ru">Русский</option>
       </select>
-      <ThemeToggle />
+      <ThemePicker />
       <span className="text-sm text-slate-600 dark:text-slate-300">{displayName(user)}</span>
       <Button variant="ghost" size="sm" onClick={onLogout}>
         <LogOut aria-hidden />

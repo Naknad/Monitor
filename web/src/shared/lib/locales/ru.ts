@@ -34,8 +34,9 @@ export const ru: Record<MessageKey, string> = {
 
   'header.signOut': 'Выйти',
   'header.language': 'Язык',
-  'header.themeToDark': 'Переключить на тёмную тему',
-  'header.themeToLight': 'Переключить на светлую тему',
+  'header.theme': 'Цветовая тема',
+  'header.themesLight': 'Светлые темы',
+  'header.themesDark': 'Тёмные темы',
 
   'login.username': 'Имя пользователя',
   'login.password': 'Пароль',

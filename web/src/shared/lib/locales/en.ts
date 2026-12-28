@@ -31,8 +31,9 @@ export const en = {
 
   'header.signOut': 'Sign out',
   'header.language': 'Language',
-  'header.themeToDark': 'Switch to dark theme',
-  'header.themeToLight': 'Switch to light theme',
+  'header.theme': 'Color theme',
+  'header.themesLight': 'Light themes',
+  'header.themesDark': 'Dark themes',
 
   'login.username': 'Username',
   'login.password': 'Password',
