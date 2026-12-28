@@ -434,6 +434,9 @@ npm-debug.log*
 # Local tool state
 .qwen/
 
+# Installer build output (regenerate: infra\build-installers.ps1; distribute via GitHub Releases)
+/release/
+
 # Secrets / local credentials
 credentials.json
 vm_key
