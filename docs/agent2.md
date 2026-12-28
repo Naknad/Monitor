@@ -56,7 +56,13 @@ UFW-правило ограничено NAT-подсетью `10.0.2.0/24`: пр
 
 ### Windows: автоматический установщик (рекомендуется)
 
-На наблюдаемой машине из каталога репозитория:
+Проще всего — **`Monitor-Agent-Setup.exe` с вшитым IP**: серверный установщик
+(`Monitor-Server-Setup.exe`) сам определяет LAN-IP хоста и кладёт такой exe на
+рабочий стол. Скопируйте его на наблюдаемую машину и дважды кликните — нужен
+только UAC, IP вводить не надо. Пересобрать: `infra\build-agent-installer.ps1
+-ServerIP <LAN-IP хоста>`. Универсальный exe из `release/` спросит IP сервера.
+
+Из каталога репозитория (скриптовый путь):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File infra\install-monitor-agent.ps1 192.168.1.10
@@ -113,36 +119,34 @@ sudo apt install zabbix-agent2
 Hostname=web-01
 Server=192.168.1.10
 ServerActive=192.168.1.10:10051
+HostMetadata=Linux
 ```
 
 ```sh
 sudo systemctl enable --now zabbix-agent2
 ```
 
+`HostMetadata=Linux` нужен для авто-регистрации (раздел 3): сервер линкует
+Linux-шаблон и группу.
+
 `Server` разрешает пассивные проверки с адреса сервера (для агента в LAN это
 LAN-IP хоста с VM — соединения из VM выходят через NAT этого хоста).
 
-## 3. Регистрация хоста в Monitor
+## 3. Регистрация хоста — автоматически
 
-Создание хостов в SPA пока не реализовано, PHP-интерфейс на appliance отключён —
-регистрация идёт через JSON-RPC API скриптом (запускать на хосте с VM, где лежит
-`credentials.json`):
+Ничего регистрировать вручную не нужно. Агент ставится с активными проверками
+(`ServerActive`) и `HostMetadata=Windows` (Linux-агент — `Linux`). Серверный
+установщик один раз настраивает **авто-регистрацию** (`setup-monitor-autoreg.ps1`):
+как только агент подключается, сервер сам создаёт хост с именем `Hostname`,
+кладёт его в группу `Windows servers` / `Linux servers` и линкует шаблон
+`Windows/Linux by Zabbix agent active`.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File infra\register-monitor-host.ps1 `
-  -Hostname workstation-01 -AgentIp 192.168.1.20 -Os Windows -Active
-```
+Условия: агент использует активные проверки и доходит до сервера по 10051
+(раздел 1). Хост появляется в Monitor в течение интервала обновления активных
+проверок (обычно до 2 м).
 
-| Параметр | Значение |
-|---|---|
-| `-Hostname` | точно совпадает с `Hostname` агента |
-| `-AgentIp` | LAN-IP машины с агентом. Если агент на самом хосте с VM — `10.0.2.2` (NAT-алиас хоста) |
-| `-Os` | `Windows` (по умолчанию) или `Linux` — выбирает шаблон `Windows/Linux by Zabbix agent` и группу `Windows/Linux servers` (группа создаётся при отсутствии) |
-| `-Active` | добавить суффикс ` active` к шаблону (активные проверки, рекомендуются) |
-
-Скрипт создаёт хост с agent-интерфейсом (порт 10050) и линкует шаблон; для только
-активных проверок интерфейс не используется. Повторный запуск для существующего
-хоста — no-op.
+Если нужна ручная регистрация (пассивные проверки, свой шаблон) — на хосте с VM:
+`infra\register-monitor-host.ps1 -Hostname <имя> -AgentIp <ip> -Os Windows -Active`.
 
 ## 4. Проверка
 

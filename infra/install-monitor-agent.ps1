@@ -105,6 +105,8 @@ Set-ConfValue 'Server' $ServerIP
 Set-ConfValue 'ServerActive' "${ServerIP}:${ServerPort}"
 Set-ConfValue 'Hostname' $Hostname
 Set-ConfValue 'ListenPort' '10050'
+# HostMetadata drives server-side auto-registration (links the Windows active template).
+Set-ConfValue 'HostMetadata' 'Windows'
 
 # Passive checks: allow the server only, not the whole subnet (MSI rule skipped).
 $firewallRuleName = 'Zabbix agent 2 (Monitor)'
@@ -130,8 +132,9 @@ $portTest = (Test-NetConnection $ServerIP -Port $ServerPort -WarningAction Silen
 Log "server port ${ServerPort} reachable: $portTest"
 
 Write-Host ''
-Write-Host '  Done. Register this host in Monitor (run on the VM host, where credentials.json lives):'
-Write-Host "    infra\register-monitor-host.ps1 -Hostname $Hostname -AgentIp <this machine's LAN IP> -Os Windows -Active"
+Write-Host "  Done. The host '$Hostname' registers itself in Monitor automatically"
+Write-Host '  (active auto-registration: Windows template + group). No manual registration needed.'
+Write-Host '  Check it in Monitor: Hosts / Latest data (values appear within the item intervals).'
 Write-Host "  Agent log: $(Join-Path $installDir 'zabbix_agent2.log')"
 Write-Host '  Uninstall: Settings -> Apps -> Zabbix Agent 2'
 if (-not $portTest) {

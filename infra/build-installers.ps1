@@ -98,14 +98,13 @@ function New-SfxExe([string]$StageDir, [string]$OutExe, [string]$Subdir, [string
 $serverFiles = @(
   'install-monitor-server.ps1', 'install-monitor-server.cmd',
   'setup-monitor-vm.ps1', 'deploy-monitor-web.ps1', 'start-monitor.ps1',
-  'provision-monitor.sh', 'monitor-web.sh', 'register-monitor-host.ps1'
+  'provision-monitor.sh', 'monitor-web.sh', 'register-monitor-host.ps1',
+  'setup-monitor-autoreg.ps1', 'install-monitor-agent.ps1', 'sfx-stub.cs', 'build-agent-installer.ps1'
 )
 $stageServer = New-StageDir 'server' $serverFiles $webZip
 New-SfxExe $stageServer (Join-Path $OutputDir 'Monitor-Server-Setup.exe') 'monitor-setup' 'install-monitor-server.cmd'
 
-$agentFiles = @('install-monitor-agent.ps1', 'install-monitor-agent.cmd')
-$stageAgent = New-StageDir 'agent' $agentFiles $null
-New-SfxExe $stageAgent (Join-Path $OutputDir 'Monitor-Agent-Setup.exe') 'monitor-agent-setup' 'install-monitor-agent.cmd'
+& (Join-Path $infra 'build-agent-installer.ps1') -OutputExe (Join-Path $OutputDir 'Monitor-Agent-Setup.exe')
 
 Log 'done'
 Write-Host ''
