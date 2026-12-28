@@ -28,6 +28,24 @@ export function formatAge(unixSeconds: number, nowMs: number = Date.now()): stri
   return formatDuration(Math.floor(nowMs / 1000) - unixSeconds);
 }
 
+const PERIOD_UNITS: Record<string, number> = {
+  s: 1,
+  m: 60,
+  h: 3_600,
+  d: 86_400,
+  w: 604_800,
+};
+
+// Zabbix time period: <number><suffix> segments (s, m, h, d, w), a bare number
+// means seconds; '0' disables storage. Used for item history/trends windows.
+export function parseTimePeriod(period: string): number {
+  let seconds = 0;
+  for (const match of period.matchAll(/(\d+)([smhdw]?)/g)) {
+    seconds += Number(match[1]) * (PERIOD_UNITS[match[2] || 's'] ?? 1);
+  }
+  return seconds;
+}
+
 export function formatTimestamp(unixSeconds: number): string {
   const date = new Date(unixSeconds * 1000);
   const pad = (value: number): string => String(value).padStart(2, '0');

@@ -4,30 +4,35 @@ import {
   HOST_AVAILABLE_TRUE,
   HOST_STATUS_MONITORED,
 } from '@/shared/api/zabbix-enums';
+import { useI18n } from '@/shared/lib/i18n';
 import { Badge } from '@/shared/ui/badge';
 import { Table, TBody, TD, TH, THead, TR } from '@/shared/ui/table';
 import type { Host } from './api';
 
 function Availability({ value }: { value: number }) {
+  const { t } = useI18n();
+
   if (value === HOST_AVAILABLE_TRUE) {
-    return <Badge variant="success">Available</Badge>;
+    return <Badge variant="success">{t('hosts.available')}</Badge>;
   }
   if (value === HOST_AVAILABLE_FALSE) {
-    return <Badge variant="danger">Unavailable</Badge>;
+    return <Badge variant="danger">{t('hosts.unavailable')}</Badge>;
   }
-  return <Badge>Unknown</Badge>;
+  return <Badge>{t('hosts.unknown')}</Badge>;
 }
 
 export function HostsTable({ hosts }: { hosts: Host[] }) {
+  const { t } = useI18n();
+
   return (
     <Table>
       <THead>
         <tr>
-          <TH>Name</TH>
-          <TH>Groups</TH>
-          <TH>Availability</TH>
-          <TH>Status</TH>
-          <TH>Maintenance</TH>
+          <TH>{t('hosts.colName')}</TH>
+          <TH>{t('hosts.colGroups')}</TH>
+          <TH>{t('hosts.colAvailability')}</TH>
+          <TH>{t('hosts.colStatus')}</TH>
+          <TH>{t('hosts.colMaintenance')}</TH>
         </tr>
       </THead>
       <TBody>
@@ -45,16 +50,16 @@ export function HostsTable({ hosts }: { hosts: Host[] }) {
             </TD>
             <TD>
               {host.status === HOST_STATUS_MONITORED ? (
-                <Badge variant="success">Monitored</Badge>
+                <Badge variant="success">{t('hosts.monitored')}</Badge>
               ) : (
-                <Badge>Not monitored</Badge>
+                <Badge>{t('hosts.notMonitored')}</Badge>
               )}
             </TD>
             <TD>
               {host.maintenance_status === 1 ? (
-                <Badge variant="warning">In maintenance</Badge>
+                <Badge variant="warning">{t('hosts.inMaintenance')}</Badge>
               ) : (
-                <span className="text-slate-400 dark:text-slate-500">No</span>
+                <span className="text-slate-400 dark:text-slate-500">{t('common.no')}</span>
               )}
             </TD>
           </TR>

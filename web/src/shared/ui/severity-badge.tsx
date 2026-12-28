@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { SEVERITY_META, type Severity } from '@/shared/api/severity';
+import { SEVERITY_COLORS, SEVERITY_MESSAGE_KEYS, type Severity } from '@/shared/api/severity';
+import { useI18n } from '@/shared/lib/i18n';
 
 export function SeverityBadge({ severity }: { severity: Severity }) {
-  const meta = SEVERITY_META[severity];
+  const { t } = useI18n();
 
   return (
     <span
       className="inline-flex items-center whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-semibold text-slate-900"
-      style={{ backgroundColor: meta.color }}
+      style={{ backgroundColor: SEVERITY_COLORS[severity] }}
     >
-      {meta.label}
+      {t(SEVERITY_MESSAGE_KEYS[severity])}
     </span>
   );
 }

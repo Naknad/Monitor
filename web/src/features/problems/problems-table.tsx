@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Link } from '@tanstack/react-router';
+import { useI18n } from '@/shared/lib/i18n';
 import { formatAge, formatTimestamp } from '@/shared/lib/time';
 import { Badge } from '@/shared/ui/badge';
 import { SeverityBadge } from '@/shared/ui/severity-badge';
@@ -7,17 +8,19 @@ import { Table, TBody, TD, TH, THead, TR } from '@/shared/ui/table';
 import type { Problem } from './api';
 
 export function ProblemsTable({ problems }: { problems: Problem[] }) {
+  const { t } = useI18n();
+
   return (
     <Table>
       <THead>
         <tr>
-          <TH>Severity</TH>
-          <TH>Problem</TH>
-          <TH>Hosts</TH>
-          <TH>Time</TH>
-          <TH>Duration</TH>
-          <TH>Status</TH>
-          <TH>Ack</TH>
+          <TH>{t('problems.colSeverity')}</TH>
+          <TH>{t('problems.colProblem')}</TH>
+          <TH>{t('problems.colHosts')}</TH>
+          <TH>{t('problems.colTime')}</TH>
+          <TH>{t('problems.colDuration')}</TH>
+          <TH>{t('problems.colStatus')}</TH>
+          <TH>{t('problems.colAck')}</TH>
         </tr>
       </THead>
       <TBody>
@@ -49,16 +52,16 @@ export function ProblemsTable({ problems }: { problems: Problem[] }) {
             </TD>
             <TD>
               {problem.resolved ? (
-                <Badge variant="success">Resolved</Badge>
+                <Badge variant="success">{t('problems.resolved')}</Badge>
               ) : (
-                <Badge variant="danger">Problem</Badge>
+                <Badge variant="danger">{t('problems.problem')}</Badge>
               )}
             </TD>
             <TD>
               {problem.acknowledged ? (
-                <Badge variant="warning">Yes</Badge>
+                <Badge variant="warning">{t('common.yes')}</Badge>
               ) : (
-                <span className="text-slate-400 dark:text-slate-500">No</span>
+                <span className="text-slate-400 dark:text-slate-500">{t('common.no')}</span>
               )}
             </TD>
           </TR>

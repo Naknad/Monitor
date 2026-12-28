@@ -3,7 +3,12 @@ import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import { ApiError } from '@/shared/api/rpc';
-import { SEVERITIES, severityLabel, type Severity } from '@/shared/api/severity';
+import {
+  SEVERITIES,
+  SEVERITY_MESSAGE_KEYS,
+  severityMessageKey,
+  type Severity,
+} from '@/shared/api/severity';
 import {
   PROBLEM_UPDATE_ACKNOWLEDGE,
   PROBLEM_UPDATE_CLOSE,
@@ -11,6 +16,7 @@ import {
   PROBLEM_UPDATE_SEVERITY,
   PROBLEM_UPDATE_UNACKNOWLEDGE,
 } from '@/shared/api/zabbix-enums';
+import { useI18n, type Translate } from '@/shared/lib/i18n';
 import { formatAge, formatTimestamp } from '@/shared/lib/time';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
@@ -25,22 +31,32 @@ import {
   type ProblemAcknowledge,
 } from './api';
 
-function acknowledgeActions(entry: ProblemAcknowledge): string[] {
+function severityName(t: Translate, value: number): string {
+  const key = severityMessageKey(value);
+  return key !== null ? t(key) : String(value);
+}
+
+function acknowledgeActions(t: Translate, entry: ProblemAcknowledge): string[] {
   const labels: string[] = [];
   if (entry.action & PROBLEM_UPDATE_CLOSE) {
-    labels.push('Closed');
+    labels.push(t('details.actionClosed'));
   }
   if (entry.action & PROBLEM_UPDATE_ACKNOWLEDGE) {
-    labels.push('Acknowledged');
+    labels.push(t('details.actionAck'));
   }
   if (entry.action & PROBLEM_UPDATE_UNACKNOWLEDGE) {
-    labels.push('Unacknowledged');
+    labels.push(t('details.actionUnack'));
   }
   if (entry.action & PROBLEM_UPDATE_SEVERITY) {
-    labels.push(`Severity: ${severityLabel(entry.old_severity)} → ${severityLabel(entry.new_severity)}`);
+    labels.push(
+      t('details.actionSeverity', {
+        from: severityName(t, entry.old_severity),
+        to: severityName(t, entry.new_severity),
+      }),
+    );
   }
   if (entry.action & PROBLEM_UPDATE_MESSAGE) {
-    labels.push('Message');
+    labels.push(t('details.actionMessage'));
   }
   return labels;
 }
@@ -51,6 +67,7 @@ function acknowledgeAuthor(entry: ProblemAcknowledge): string {
 }
 
 export function ProblemDetailsPage() {
+  const { t } = useI18n();
   const { eventid } = useParams({ from: '/_app/problems/$eventid' });
   const queryClient = useQueryClient();
 
@@ -77,7 +94,7 @@ export function ProblemDetailsPage() {
       void queryClient.invalidateQueries({ queryKey: ['problems'] });
     },
     onError: (cause) => {
-      setError(cause instanceof ApiError ? cause.message : 'Request failed.');
+      setError(cause instanceof ApiError ? cause.message : t('common.requestFailed'));
     },
   });
 
@@ -92,7 +109,9 @@ export function ProblemDetailsPage() {
   if (details.isError) {
     return (
       <ErrorState
-        message={details.error instanceof ApiError ? details.error.message : 'Request failed.'}
+        message={
+          details.error instanceof ApiError ? details.error.message : t('common.requestFailed')
+        }
         onRetry={() => void details.refetch()}
       />
     );
@@ -124,7 +143,7 @@ export function ProblemDetailsPage() {
         className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
       >
         <ArrowLeft className="size-4" aria-hidden />
-        Problems
+        {t('nav.problems')}
       </Link>
 
       <div className="space-y-2">
@@ -132,15 +151,15 @@ export function ProblemDetailsPage() {
         <div className="flex flex-wrap items-center gap-2">
           <SeverityBadge severity={problem.severity} />
           {problem.resolved ? (
-            <Badge variant="success">Resolved</Badge>
+            <Badge variant="success">{t('problems.resolved')}</Badge>
           ) : (
-            <Badge variant="danger">Problem</Badge>
+            <Badge variant="danger">{t('problems.problem')}</Badge>
           )}
-          {problem.acknowledged && <Badge variant="warning">Acknowledged</Badge>}
+          {problem.acknowledged && <Badge variant="warning">{t('details.acknowledged')}</Badge>}
         </div>
         <p className="text-sm text-slate-500 dark:text-slate-400">
           {problem.hosts.map((host) => host.name).join(', ')} · {formatTimestamp(problem.clock)} ·{' '}
-          {problem.resolved ? 'resolved' : 'age'}{' '}
+          {problem.resolved ? t('details.resolved') : t('details.age')}{' '}
           {problem.resolved ? '' : formatAge(problem.clock)}
           {problem.opdata !== '' && ` · ${problem.opdata}`}
         </p>
@@ -161,19 +180,19 @@ export function ProblemDetailsPage() {
         className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
       >
         <label className="block space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
-          <span>Message</span>
+          <span>{t('details.message')}</span>
           <textarea
             value={message}
             onChange={(event) => setMessage(event.target.value)}
             rows={3}
             className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-2 focus:outline-sky-500/30 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-            placeholder="Optional comment visible in the problem history"
+            placeholder={t('details.messagePlaceholder')}
           />
         </label>
 
         <div className="flex flex-wrap items-end gap-4">
           <label className="block space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
-            <span>Severity</span>
+            <span>{t('details.severity')}</span>
             <select
               value={severity}
               onChange={(event) => setDesiredSeverity(Number(event.target.value) as Severity)}
@@ -181,7 +200,7 @@ export function ProblemDetailsPage() {
             >
               {SEVERITIES.map((value) => (
                 <option key={value} value={value}>
-                  {severityLabel(value)}
+                  {t(SEVERITY_MESSAGE_KEYS[value])}
                 </option>
               ))}
             </select>
@@ -194,7 +213,7 @@ export function ProblemDetailsPage() {
               onChange={(event) => setDesiredAcknowledged(event.target.checked)}
               className="accent-sky-600"
             />
-            Acknowledged
+            {t('details.acknowledged')}
           </label>
 
           <label className="inline-flex items-center gap-1.5 pb-2 text-sm text-slate-700 dark:text-slate-300">
@@ -205,19 +224,18 @@ export function ProblemDetailsPage() {
               onChange={(event) => setClose(event.target.checked)}
               className="accent-sky-600"
             />
-            Close problem
+            {t('details.close')}
           </label>
 
           <Button type="submit" disabled={update.isPending} className="ml-auto">
             {update.isPending && <Spinner className="size-4 text-white" />}
-            Update problem
+            {t('details.update')}
           </Button>
         </div>
 
         {!canClose && (
           <p className="text-xs text-slate-400 dark:text-slate-500">
-            Closing is unavailable: the trigger does not allow manual close or the problem is
-            already resolved.
+            {t('details.closeUnavailable')}
           </p>
         )}
         {error !== null && (
@@ -229,10 +247,10 @@ export function ProblemDetailsPage() {
 
       <div className="space-y-2">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-          History
+          {t('details.history')}
         </h2>
         {problem.acknowledges.length === 0 ? (
-          <p className="text-sm text-slate-400 dark:text-slate-500">No actions yet.</p>
+          <p className="text-sm text-slate-400 dark:text-slate-500">{t('details.noActions')}</p>
         ) : (
           <ul className="space-y-2">
             {problem.acknowledges.map((entry) => (
@@ -245,7 +263,7 @@ export function ProblemDetailsPage() {
                     {acknowledgeAuthor(entry)}
                   </span>
                   <span>{formatTimestamp(entry.clock)}</span>
-                  {acknowledgeActions(entry).map((label) => (
+                  {acknowledgeActions(t, entry).map((label) => (
                     <Badge key={label}>{label}</Badge>
                   ))}
                 </div>

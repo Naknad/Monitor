@@ -58,10 +58,10 @@ Zabbix server / proxy (src/, C)  ───────────────�
 |---|---|
 | `routes/` | Тонкие определения маршрутов TanStack Router (guard'ы, component) |
 | `widgets/` | Составные блоки UI: оболочка приложения (сайдбар, шапка, навигация) |
-| `features/` | Вертикальные срезы: `auth`, `problems`, `hosts` (api + страницы + таблицы) |
+| `features/` | Вертикальные срезы: `auth`, `problems`, `hosts`, `latest-data`, `graphs`, `host-groups` (api + страницы + таблицы) |
 | `shared/api/` | JSON-RPC клиент, сессия, доменные константы и схемы |
 | `shared/ui/` | UI-примитивы (Button, Input, Badge, Table, состояния) |
-| `shared/lib/` | Утилиты (cn, время, тема) |
+| `shared/lib/` | Утилиты (cn, время, тема, i18n + словари `locales/`) |
 
 ## Стек `web/`
 
@@ -71,7 +71,9 @@ Zabbix server / proxy (src/, C)  ───────────────�
 - Tailwind CSS v4; UI-примитивы в `src/shared/ui/` (без тяжёлых компонентных библиотек).
 - Zod — валидация ответов API на границе системы.
 - Vitest + Testing Library — тесты; ESLint (flat config) + Prettier — статический контроль.
-- Графики временных рядов (фаза 2): uPlot. i18n: отдельная фаза, строки пока на английском.
+- Графики временных рядов (фаза 2): uPlot. i18n: EN/RU, словари в `shared/lib/locales/`
+  (типобезопасные ключи, полнота RU проверяется компиляцией), переключатель в шапке;
+  выбор хранится в localStorage, первый вход — по языку браузера.
 
 Состояние: серверное — только TanStack Query; клиентское — React-хуки/модули с
 `useSyncExternalStore`. Новые зависимости добавлять только под конкретную задачу.
@@ -105,13 +107,21 @@ Zabbix server / proxy (src/, C)  ───────────────�
    селектор времени, полные фильтры. *(готово: acknowledge проблем, страница деталей проблемы
    с историей действий, тегами и сменой severity — замещают `CControllerPopupAcknowledgeCreate`
    и историю `tr_events.php`; Latest data — фильтры по хосту/имени/состоянию, последние значения
-   с units и value maps, change, interval, теги — замещает `CControllerLatestView` и
-   `CControllerLatestViewData` в части списка; графики, subfilters и Execute now — позже)*
+   с units и value maps, change, interval, теги, subfilters (хосты/теги/состояние) и Execute now
+   для items — замещает `CControllerLatestView`, `CControllerLatestViewData` в части списка и
+   `CControllerItemExecuteNow` в части items; графики items (uPlot, history/trends, пресеты
+   периода) — замещают `chart.php` в части простых графиков numeric items; фильтры Problems
+   (группа хостов, хост, имя, теги с операторами и And/Or, severity, acknowledgement) —
+   замещают `CControllerProblemView` в части фильтра; Dashboards, Maps, Triggers, наследуемые
+   теги, Execute now для LLD, suppressed/timeline/возраст в Problems — позже)*
 3. **Конфигурация** — Templates, Host groups, Maintenance, Actions, Discovery, Services/SLA.
+   *(готово: Host groups — список с поиском и счётчиками хостов, замещает `CControllerHostGroupList`
+   в части чтения; CRUD групп — позже)*
 4. **Администрирование** — Users/Roles/Groups, Authentication (LDAP/SAML/MFA), Media types,
    Scripts, Audit, Housekeeping, Queue, отчёты.
 5. **Паритет и переключение** — Import/Export, Setup wizard, удаление PHP-интерфейса
-   (кроме `api_jsonrpc.php`), локализация.
+   (кроме `api_jsonrpc.php`), локализация. *(готово: i18n EN/RU реализованных страниц;
+   локализация остальных страниц — по мере паритета)*
 6. **Агент на Go** — отдельный проект, сильно позже.
 
 Паритет проверяется по меню и контроллерам `ui/app/controllers/` — каждый замещённый

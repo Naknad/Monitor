@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { MessageKey } from '@/shared/lib/i18n';
 import {
   Activity,
   Bell,
   FileStack,
+  FolderTree,
   Gauge,
   Info,
   KeyRound,
@@ -24,72 +26,73 @@ import {
 } from '@/shared/ui/icons';
 
 export interface NavItem {
-  label: string;
+  labelKey: MessageKey;
   icon: LucideIcon;
-  to?: '/problems' | '/hosts' | '/latest-data';
+  to?: '/problems' | '/hosts' | '/latest-data' | '/host-groups';
 }
 
 export interface NavSection {
-  label: string;
+  labelKey: MessageKey;
   items: NavItem[];
 }
 
-// Mirrors the Zabbix 8.0 menu (ui/include/menu.inc.php). Items without `to`
-// are parity placeholders: they activate as their SPA routes land.
+// Mirrors the Zabbix 8.0 menu. Items without `to` are parity placeholders:
+// they activate as their SPA routes land.
 export const NAV_SECTIONS: NavSection[] = [
   {
-    label: 'Monitoring',
+    labelKey: 'nav.monitoring',
     items: [
-      { label: 'Dashboards', icon: LayoutDashboard },
-      { label: 'Problems', icon: TriangleAlert, to: '/problems' },
-      { label: 'Hosts', icon: Server, to: '/hosts' },
-      { label: 'Latest data', icon: Activity, to: '/latest-data' },
-      { label: 'Maps', icon: Map },
+      { labelKey: 'nav.dashboards', icon: LayoutDashboard },
+      { labelKey: 'nav.problems', icon: TriangleAlert, to: '/problems' },
+      { labelKey: 'nav.hosts', icon: Server, to: '/hosts' },
+      { labelKey: 'nav.latestData', icon: Activity, to: '/latest-data' },
+      { labelKey: 'nav.maps', icon: Map },
     ],
   },
   {
-    label: 'Services',
+    labelKey: 'nav.services',
     items: [
-      { label: 'Services', icon: Network },
-      { label: 'SLA', icon: Gauge },
+      { labelKey: 'nav.services', icon: Network },
+      { labelKey: 'nav.sla', icon: Gauge },
     ],
   },
   {
-    label: 'Data collection',
+    labelKey: 'nav.dataCollection',
     items: [
-      { label: 'Templates', icon: FileStack },
-      { label: 'Maintenance', icon: Wrench },
-      { label: 'Discovery', icon: Radar },
+      { labelKey: 'nav.hostGroups', icon: FolderTree, to: '/host-groups' },
+      { labelKey: 'nav.templates', icon: FileStack },
+      { labelKey: 'nav.maintenance', icon: Wrench },
+      { labelKey: 'nav.discovery', icon: Radar },
     ],
   },
   {
-    label: 'Alerts',
+    labelKey: 'nav.alerts',
     items: [
-      { label: 'Actions', icon: Zap },
-      { label: 'Media types', icon: Bell },
-      { label: 'Scripts', icon: Terminal },
+      { labelKey: 'nav.actions', icon: Zap },
+      { labelKey: 'nav.mediaTypes', icon: Bell },
+      { labelKey: 'nav.scripts', icon: Terminal },
     ],
   },
   {
-    label: 'Users',
+    labelKey: 'nav.users',
     items: [
-      { label: 'Users', icon: Users },
-      { label: 'API tokens', icon: KeyRound },
-      { label: 'Authentication', icon: ShieldCheck },
+      { labelKey: 'nav.users', icon: Users },
+      { labelKey: 'nav.apiTokens', icon: KeyRound },
+      { labelKey: 'nav.authentication', icon: ShieldCheck },
     ],
   },
   {
-    label: 'Reports',
+    labelKey: 'nav.reports',
     items: [
-      { label: 'System information', icon: Info },
-      { label: 'Audit log', icon: ScrollText },
+      { labelKey: 'nav.systemInfo', icon: Info },
+      { labelKey: 'nav.audit', icon: ScrollText },
     ],
   },
   {
-    label: 'Administration',
+    labelKey: 'nav.administration',
     items: [
-      { label: 'General', icon: Settings },
-      { label: 'Queue', icon: ListOrdered },
+      { labelKey: 'nav.general', icon: Settings },
+      { labelKey: 'nav.queue', icon: ListOrdered },
     ],
   },
 ];

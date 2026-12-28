@@ -3,6 +3,9 @@ import { z } from 'zod';
 import { ApiError, rpcCall } from '@/shared/api/rpc';
 import type { Severity } from '@/shared/api/severity';
 import {
+  ACK_STATUS_ACK,
+  ACK_STATUS_ALL,
+  ACK_STATUS_UNACK,
   EVENT_OBJECT_TRIGGER,
   EVENT_SOURCE_TRIGGERS,
   EVENT_VALUE_PROBLEM,
@@ -11,6 +14,7 @@ import {
   PROBLEM_UPDATE_MESSAGE,
   PROBLEM_UPDATE_SEVERITY,
   PROBLEM_UPDATE_UNACKNOWLEDGE,
+  TAG_EVAL_TYPE_AND_OR,
 } from '@/shared/api/zabbix-enums';
 
 const problemSchema = z
@@ -35,11 +39,73 @@ export type Problem = z.infer<typeof problemSchema> & { recoveryClock?: number }
 const OUTPUT_FIELDS = ['eventid', 'name', 'severity', 'clock', 'r_eventid', 'acknowledged'];
 
 const PAGE_SIZE = 100;
+const HOST_SEARCH_LIMIT = 100;
+
+export interface ProblemTag {
+  tag: string;
+  value: string;
+  operator: number;
+}
+
+export interface ProblemsFilter {
+  severities: Severity[];
+  groupid: string;
+  host: string;
+  name: string;
+  tags: ProblemTag[];
+  evaltype: number;
+  ackStatus: number;
+}
+
+export const DEFAULT_PROBLEMS_FILTER: ProblemsFilter = {
+  severities: [],
+  groupid: '',
+  host: '',
+  name: '',
+  tags: [],
+  evaltype: TAG_EVAL_TYPE_AND_OR,
+  ackStatus: ACK_STATUS_ALL,
+};
+
+export interface HostGroupOption {
+  groupid: string;
+  name: string;
+}
+
+export async function fetchProblemGroupOptions(): Promise<HostGroupOption[]> {
+  const result = await rpcCall<unknown>('hostgroup.get', {
+    output: ['groupid', 'name'],
+    sortfield: ['name'],
+    sortorder: 'ASC',
+    limit: 1000,
+  });
+  return z.array(z.object({ groupid: z.string(), name: z.string() })).parse(result);
+}
 
 // event.get rather than problem.get: only event.get resolves hosts in one call
 // (selectHosts); problem.get has no host selection in the 8.0 contract.
 // Recovery clocks need a follow-up call: event.get output carries no r_clock.
-export async function fetchProblems(severities: Severity[]): Promise<Problem[]> {
+// Mirrors CScreenProblem::getData filter mapping; nested group expansion is not
+// applied (the API has no subgroup query).
+export async function fetchProblems(filter: ProblemsFilter): Promise<Problem[]> {
+  let hostids: string[] | undefined;
+
+  if (filter.host !== '') {
+    const hosts = z.array(z.object({ hostid: z.string() })).parse(
+      await rpcCall<unknown>('host.get', {
+        output: ['hostid'],
+        search: { name: filter.host },
+        limit: HOST_SEARCH_LIMIT,
+      }),
+    );
+    if (hosts.length === 0) {
+      return [];
+    }
+    hostids = hosts.map((host) => host.hostid);
+  }
+
+  const tags = filter.tags.filter((tag) => tag.tag.trim() !== '');
+
   const result = await rpcCall<unknown>('event.get', {
     source: EVENT_SOURCE_TRIGGERS,
     object: EVENT_OBJECT_TRIGGER,
@@ -49,7 +115,16 @@ export async function fetchProblems(severities: Severity[]): Promise<Problem[]> 
     sortfield: ['clock', 'eventid'],
     sortorder: 'DESC',
     limit: PAGE_SIZE,
-    ...(severities.length > 0 ? { severities } : {}),
+    ...(filter.severities.length > 0 ? { severities: filter.severities } : {}),
+    ...(filter.groupid !== '' ? { groupids: [filter.groupid] } : {}),
+    ...(hostids !== undefined ? { hostids } : {}),
+    ...(filter.name !== '' ? { search: { name: filter.name } } : {}),
+    ...(tags.length > 0 ? { tags, evaltype: filter.evaltype } : {}),
+    ...(filter.ackStatus === ACK_STATUS_ACK
+      ? { acknowledged: true }
+      : filter.ackStatus === ACK_STATUS_UNACK
+        ? { acknowledged: false }
+        : {}),
   });
 
   const problems: Problem[] = z.array(problemSchema).parse(result);

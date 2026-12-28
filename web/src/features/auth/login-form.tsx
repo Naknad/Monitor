@@ -3,12 +3,14 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Activity } from '@/shared/ui/icons';
 import { ApiError } from '@/shared/api/rpc';
+import { useI18n } from '@/shared/lib/i18n';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Spinner } from '@/shared/ui/spinner';
 import { login } from './api';
 
 export function LoginForm() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -24,7 +26,7 @@ export function LoginForm() {
       await login(username, password);
       await navigate({ to: '/' });
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : 'Cannot reach the API endpoint.');
+      setError(cause instanceof ApiError ? cause.message : t('login.unreachable'));
     } finally {
       setPending(false);
     }
@@ -41,7 +43,7 @@ export function LoginForm() {
       </div>
 
       <label className="block space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
-        <span>Username</span>
+        <span>{t('login.username')}</span>
         <Input
           value={username}
           onChange={(event) => setUsername(event.target.value)}
@@ -52,7 +54,7 @@ export function LoginForm() {
       </label>
 
       <label className="block space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
-        <span>Password</span>
+        <span>{t('login.password')}</span>
         <Input
           type="password"
           value={password}
@@ -70,7 +72,7 @@ export function LoginForm() {
 
       <Button type="submit" disabled={pending} className="w-full">
         {pending && <Spinner className="size-4 text-white" />}
-        Sign in
+        {t('login.signIn')}
       </Button>
     </form>
   );

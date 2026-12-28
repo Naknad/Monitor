@@ -18,7 +18,7 @@ import type { LatestItem } from './api';
 
 type ValueMapMapping = LatestItem['mappings'][number];
 
-function isNumeric(item: LatestItem): boolean {
+export function isNumeric(item: LatestItem): boolean {
   return item.value_type === ITEM_VALUE_TYPE_FLOAT || item.value_type === ITEM_VALUE_TYPE_UINT64;
 }
 
@@ -77,12 +77,12 @@ function withUnits(value: string, units: string): string {
   return suffix !== '' ? `${value} ${suffix}` : value;
 }
 
-export function formatItemValue(item: LatestItem): string {
+export function formatItemValue(item: LatestItem, binaryLabel = 'Binary value'): string {
   if (item.lastclock === 0) {
     return '';
   }
   if (item.value_type === ITEM_VALUE_TYPE_BINARY) {
-    return 'Binary value';
+    return binaryLabel;
   }
 
   const mapped = mappedValue(item);

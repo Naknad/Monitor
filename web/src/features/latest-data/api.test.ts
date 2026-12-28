@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { rpcCall } from '@/shared/api/rpc';
-import { fetchLatestData, STATE_ALL } from './api';
+import { executeNow, fetchLatestData, isCheckNowAllowed, STATE_ALL, type LatestItem } from './api';
 
-vi.mock('@/shared/api/rpc', () => ({ rpcCall: vi.fn() }));
+vi.mock('@/shared/api/rpc', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/shared/api/rpc')>()),
+  rpcCall: vi.fn(),
+}));
 
 const rpcMock = vi.mocked(rpcCall);
 
@@ -24,7 +27,8 @@ const RAW_ITEM = {
   lastclock: '1000',
   lastvalue: '1.5',
   prevvalue: '1.0',
-  hosts: [{ hostid: '1', name: 'demo-app' }],
+  master_itemid: '0',
+  hosts: [{ hostid: '1', name: 'demo-app', status: '0' }],
   tags: [{ tag: 'scope', value: 'cpu' }],
   valuemap: [],
 };
@@ -45,6 +49,7 @@ describe('fetchLatestData', () => {
     expect(rpcMock.mock.calls[0]?.[0]).toBe('item.get');
     expect(rpcMock.mock.calls[0]?.[1]).toMatchObject({
       webitems: true,
+      selectHosts: ['hostid', 'name', 'status'],
       filter: { status: [0] },
       sortfield: ['name'],
       sortorder: 'ASC',
@@ -114,5 +119,95 @@ describe('fetchLatestData', () => {
     const items = await fetchLatestData(NO_FILTER);
 
     expect(items[0]?.mappings).toEqual([{ type: 0, value: '0', newvalue: 'Down' }]);
+  });
+});
+
+const ITEM: LatestItem = {
+  itemid: '300',
+  hostid: '1',
+  name: 'CPU load',
+  key_: 'system.cpu.load',
+  type: 0,
+  delay: '1m',
+  history: '90d',
+  trends: '365d',
+  value_type: 0,
+  units: '',
+  state: 0,
+  error: '',
+  lastclock: 1000,
+  lastvalue: '1.5',
+  prevvalue: '1.0',
+  master_itemid: '0',
+  hosts: [{ hostid: '1', name: 'demo-app', status: 0 }],
+  tags: [{ tag: 'scope', value: 'cpu' }],
+  mappings: [],
+};
+
+const MASTER = {
+  itemid: '200',
+  type: '0',
+  status: '0',
+  master_itemid: '0',
+  hosts: [{ status: '0' }],
+};
+
+describe('isCheckNowAllowed', () => {
+  it('allows polling types and dependent items, rejects push types', () => {
+    expect(isCheckNowAllowed(ITEM)).toBe(true);
+    expect(isCheckNowAllowed({ ...ITEM, type: 18 })).toBe(true);
+    expect(isCheckNowAllowed({ ...ITEM, type: 2 })).toBe(false);
+    expect(isCheckNowAllowed({ ...ITEM, type: 7 })).toBe(false);
+    expect(isCheckNowAllowed({ ...ITEM, type: 17 })).toBe(false);
+  });
+});
+
+describe('executeNow', () => {
+  it('creates a check-now task for a regular item', async () => {
+    rpcMock.mockResolvedValueOnce({ taskids: ['1'] });
+
+    await executeNow(ITEM);
+
+    expect(rpcMock).toHaveBeenCalledTimes(1);
+    expect(rpcMock.mock.calls[0]?.[0]).toBe('task.create');
+    expect(rpcMock.mock.calls[0]?.[1]).toEqual([{ type: 6, request: { itemid: '300' } }]);
+  });
+
+  it('resolves a dependent item to its master before creating the task', async () => {
+    rpcMock.mockResolvedValueOnce([MASTER]).mockResolvedValueOnce({ taskids: ['1'] });
+
+    await executeNow({ ...ITEM, type: 18, master_itemid: '200' });
+
+    expect(rpcMock.mock.calls[0]?.[0]).toBe('item.get');
+    expect(rpcMock.mock.calls[0]?.[1]).toMatchObject({ itemids: ['200'], webitems: true });
+    expect(rpcMock.mock.calls[1]?.[1]).toEqual([{ type: 6, request: { itemid: '200' } }]);
+  });
+
+  it('follows a chain of dependent masters', async () => {
+    rpcMock
+      .mockResolvedValueOnce([{ ...MASTER, type: '18', master_itemid: '100' }])
+      .mockResolvedValueOnce([{ ...MASTER, itemid: '100' }])
+      .mockResolvedValueOnce({ taskids: ['1'] });
+
+    await executeNow({ ...ITEM, type: 18, master_itemid: '200' });
+
+    expect(rpcMock).toHaveBeenCalledTimes(3);
+    expect(rpcMock.mock.calls[2]?.[1]).toEqual([{ type: 6, request: { itemid: '100' } }]);
+  });
+
+  it('rejects a master of a push type without creating a task', async () => {
+    rpcMock.mockResolvedValueOnce([{ ...MASTER, type: '2' }]);
+
+    await expect(executeNow({ ...ITEM, type: 18, master_itemid: '200' })).rejects.toThrow(
+      'wrong item type',
+    );
+    expect(rpcMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects an item on a not monitored host', async () => {
+    await expect(
+      executeNow({ ...ITEM, hosts: [{ hostid: '1', name: 'demo-app', status: 1 }] }),
+    ).rejects.toThrow('not monitored');
+    expect(rpcMock).not.toHaveBeenCalled();
   });
 });
