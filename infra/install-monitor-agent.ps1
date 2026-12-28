@@ -125,6 +125,37 @@ New-NetFirewallRule -DisplayName $firewallRuleName -Direction Inbound -Protocol 
   -LocalPort 10050 -RemoteAddress $ServerIP -Action Allow | Out-Null
 Log "firewall: inbound TCP 10050 allowed from $ServerIP"
 
+# Agent 2 exits fatally when 10050 is already taken (typical: an old Zabbix
+# agent v1 or a stray agent process), so free the port before starting.
+$ourPid = (Get-CimInstance Win32_Service -Filter "Name='$serviceName'").ProcessId
+$conflicts = @(Get-NetTCPConnection -LocalPort 10050 -State Listen -ErrorAction SilentlyContinue |
+  Where-Object { $_.OwningProcess -ne $ourPid -and $_.OwningProcess -ne 0 })
+foreach ($conn in $conflicts) {
+  $proc = Get-CimInstance Win32_Process -Filter "ProcessId=$($conn.OwningProcess)"
+  if (-not $proc) { continue }
+  if ($proc.Name -notin @('zabbix_agent.exe', 'zabbix_agent2.exe')) {
+    throw "TCP port 10050 is held by $($proc.Name) (PID $($conn.OwningProcess)). Free the port and re-run the installer."
+  }
+  $ownerSvc = Get-CimInstance Win32_Service -Filter "ProcessId=$($conn.OwningProcess)"
+  if ($ownerSvc) {
+    Log "port 10050 held by service '$($ownerSvc.Name)' ($($proc.Name)) - stopping and disabling it"
+    Stop-Service -Name $ownerSvc.Name -Force
+    Set-Service -Name $ownerSvc.Name -StartupType Disabled
+  } else {
+    Log "port 10050 held by stray $($proc.Name) (PID $($conn.OwningProcess)) - stopping the process"
+    Stop-Process -Id $conn.OwningProcess -Force
+  }
+}
+if ($conflicts) {
+  $deadline = (Get-Date).AddSeconds(10)
+  while ((Get-Date) -lt $deadline) {
+    $left = @(Get-NetTCPConnection -LocalPort 10050 -State Listen -ErrorAction SilentlyContinue |
+      Where-Object { $_.OwningProcess -ne $ourPid -and $_.OwningProcess -ne 0 })
+    if ($left.Count -eq 0) { break }
+    Start-Sleep -Milliseconds 500
+  }
+}
+
 Set-Service -Name $serviceName -StartupType Automatic
 $service = Get-Service -Name $serviceName
 if ($service.Status -eq 'Running') {
@@ -134,12 +165,81 @@ if ($service.Status -eq 'Running') {
 }
 Log 'service restarted'
 
+# The SCM reports "Running" even if the agent dies right after startup, so
+# verify the service process actually owns the listen port before reporting success.
+$healthy = $false
+$deadline = (Get-Date).AddSeconds(15)
+while ((Get-Date) -lt $deadline) {
+  Start-Sleep -Seconds 1
+  $svc = Get-CimInstance Win32_Service -Filter "Name='$serviceName'"
+  if ($svc.State -eq 'Running' -and $svc.ProcessId -ne 0) {
+    $listening = Get-NetTCPConnection -LocalPort 10050 -State Listen -ErrorAction SilentlyContinue |
+      Where-Object { $_.OwningProcess -eq $svc.ProcessId }
+    if ($listening) { $healthy = $true; break }
+  }
+}
+if (-not $healthy) {
+  $agentLog = Join-Path $installDir 'zabbix_agent2.log'
+  if (Test-Path $agentLog) {
+    Write-Host '--- last agent log lines ---'
+    Get-Content $agentLog -Tail 20 | Write-Host
+    Write-Host '----------------------------'
+  }
+  throw "agent service is not listening on 10050 after start; see $agentLog"
+}
+Log 'service is running and listening on 10050'
+
 $exe = Join-Path $installDir 'zabbix_agent2.exe'
 $ping = (& $exe -c $conf -t agent.ping 2>&1 | Out-String).Trim()
 Log "local item test agent.ping: $ping"
 
 $portTest = (Test-NetConnection $serverAddr -Port $ServerPort -WarningAction SilentlyContinue).TcpTestSucceeded
 Log "server port ${ServerPort} reachable: $portTest"
+
+# A local antivirus proxy (e.g. Dr.Web SpIDer Gate) can accept the TCP connection
+# yet drop the payload, so probe the actual Zabbix protocol, not just the port.
+# The probe also triggers server-side auto-registration immediately.
+$probeOk = $false
+try {
+  $body = [Text.Encoding]::UTF8.GetBytes('{"request":"active checks","host":"' + $Hostname + '","host_metadata":"Windows"}')
+  $packet = [Text.Encoding]::ASCII.GetBytes('ZBXD') + [byte]1 + [BitConverter]::GetBytes([long]$body.Length) + $body
+  $client = New-Object Net.Sockets.TcpClient
+  $client.ReceiveTimeout = 5000
+  $client.SendTimeout = 5000
+  $client.Connect($serverAddr, $ServerPort)
+  $stream = $client.GetStream()
+  $stream.Write($packet, 0, $packet.Length)
+  $header = New-Object byte[] 13
+  $read = 0
+  while ($read -lt 13) {
+    $n = $stream.Read($header, $read, 13 - $read)
+    if ($n -le 0) { break }
+    $read += $n
+  }
+  if ($read -eq 13) {
+    $len = [BitConverter]::ToInt64($header, 5)
+    if ($len -gt 0 -and $len -le 16MB) {
+      $buf = New-Object byte[] $len
+      $read = 0
+      while ($read -lt $len) {
+        $n = $stream.Read($buf, $read, $len - $read)
+        if ($n -le 0) { break }
+        $read += $n
+      }
+      $probeOk = ($read -eq $len)
+    }
+  }
+  $client.Close()
+} catch {
+  $probeOk = $false
+}
+if ($probeOk) {
+  Log 'server answered the active checks request - host auto-registration triggered'
+} else {
+  Write-Host '  WARNING: server did not answer the Zabbix protocol probe.' -ForegroundColor Yellow
+  Write-Host '  If an antivirus (Dr.Web SpIDer Gate, DLP) intercepts connections on this PC,' -ForegroundColor Yellow
+  Write-Host "  add $exe to its exclusions, then restart the 'Zabbix Agent 2' service." -ForegroundColor Yellow
+}
 
 Write-Host ''
 Write-Host "  Done. The host '$Hostname' registers itself in Monitor automatically"

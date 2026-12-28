@@ -1,7 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "Read(//C:/Program Files/Zabbix Agent 2/**)"
+      "Read(//C:/Program Files/Zabbix Agent 2/**)",
+      "Read(//C:/vsyakoe/**)"
     ]
   },
   "$version": 4
