@@ -32,7 +32,8 @@ seed ISO, disk, `credentials.json`) lives in `-WorkDir`, never in the repository
 1. Downloads the Ubuntu 24.04 cloud image (cached in `-WorkDir`).
 2. Generates a dedicated ed25519 SSH key and a cloud-init seed ISO (IMAPI2).
 3. Creates a headless VM (2 vCPU / 4 GB / 20 GB by default) with NAT port
-   forwards bound to `-BindAddress` (loopback by default).
+   forwards: SSH/HTTP bound to `-BindAddress`, agent (10051) to
+   `-AgentBindAddress` (both loopback by default).
 4. Waits for SSH + cloud-init, then provisions the guest:
    PostgreSQL 16, Zabbix 8.0 server/frontend/agent2/sender, schema import,
    service autostart.
@@ -45,12 +46,15 @@ seed ISO, disk, `credentials.json`) lives in `-WorkDir`, never in the repository
 - Generated DB and Zabbix Admin passwords; `credentials.json` and the workdir
   carry a user-only NTFS ACL.
 - SSH: key-only, no root login, no X11 forwarding.
-- UFW: default deny incoming; SSH/HTTP accepted only from the VirtualBox NAT
-  subnet (the only path host traffic can take).
+- UFW: default deny incoming; SSH/HTTP/agent (10051) accepted only from the
+  VirtualBox NAT subnet (the only path host traffic can take).
 - `unattended-upgrades` for security patches; initial `apt upgrade`.
 - Apache `ServerTokens Prod`, `ServerSignature Off`, `TraceEnable Off`;
   PHP `expose_php Off`.
-- Port forwards bind to loopback unless `-BindAddress` says otherwise.
+- Port forwards bind to loopback unless `-BindAddress` / `-AgentBindAddress` say
+  otherwise. Re-runs reconcile the forwards on the live VM (`controlvm natpf1`),
+  so a changed bind applies without recreating the VM.
+- Connecting agents: see [docs/agent2.md](../docs/agent2.md).
 
 ## Parameters
 
@@ -59,7 +63,8 @@ seed ISO, disk, `credentials.json`) lives in `-WorkDir`, never in the repository
 | `-VmName` | `Monitor` | VirtualBox VM name |
 | `-WorkDir` | `%LOCALAPPDATA%\monitor-vm` | Image, keys, disk, credentials |
 | `-SshPort` / `-HttpPort` | `2222` / `8080` | Host-side forwarded ports |
-| `-BindAddress` | `127.0.0.1` | Bind address of the forwards |
+| `-BindAddress` | `127.0.0.1` | Bind address of the SSH/HTTP forwards |
+| `-AgentBindAddress` | `127.0.0.1` | Bind address of the agent forward (TCP 10051, active checks/trapper). Set `0.0.0.0` or a LAN IP for agents on the local network; a Windows Firewall rule scoped to `LocalSubnet` is added when non-loopback (elevated shell required, otherwise the command is printed) |
 | `-MemoryMB` / `-Cpus` / `-DiskGB` | `4096` / `2` / `20` | VM sizing |
 | `-VBoxManage` | auto-detected | Path to `VBoxManage.exe` |
 | `-AutoStart` | off | Logon scheduled task to boot the VM |

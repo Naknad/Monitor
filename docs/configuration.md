@@ -66,7 +66,8 @@ Gruvbox Dark Hard/Medium/Soft, Gruvbox Light Hard/Medium/Soft, Ayu Dark/Mirage/L
 | `-WorkDir` | `%LOCALAPPDATA%\monitor-vm` | cloud-образ, ключ, seed ISO, диск, `credentials.json` |
 | `-SshPort` | `2222` | host-порт SSH-проброса |
 | `-HttpPort` | `8080` | host-порт HTTP-проброса |
-| `-BindAddress` | `127.0.0.1` | адрес привязки пробросов; открывая LAN/наружу, делайте это осознанно |
+| `-BindAddress` | `127.0.0.1` | адрес привязки пробросов SSH/HTTP; открывая LAN/наружу, делайте это осознанно |
+| `-AgentBindAddress` | `127.0.0.1` | адрес привязки проброса агента (TCP 10051). Для агентов в LAN — `0.0.0.0` или LAN-IP; при не-loopback добавляется правило брандмауэра Windows (LocalSubnet), подробности — [agent2.md](agent2.md) |
 | `-MemoryMB` | `4096` | RAM VM |
 | `-Cpus` | `2` | vCPU VM |
 | `-DiskGB` | `20` | размер диска VM |
@@ -96,7 +97,7 @@ Gruvbox Dark Hard/Medium/Soft, Gruvbox Light Hard/Medium/Soft, Ayu Dark/Mirage/L
 | `/etc/php/*/apache2/conf.d/99-monitor.ini` | `date.timezone=UTC`, `expose_php=Off` |
 | `/etc/ssh/sshd_config.d/60-monitor.conf` | `PasswordAuthentication no`, `PermitRootLogin no`, `X11Forwarding no` |
 | `/etc/apt/apt.conf.d/20auto-upgrades` | ежедневные обновления безопасности (`unattended-upgrades`) |
-| ufw | default deny incoming; 22/80 tcp только из `10.0.2.0/24` (подсеть VirtualBox NAT — единственный путь трафика хоста) |
+| ufw | default deny incoming; 22/80/10051 tcp только из `10.0.2.0/24` (подсеть VirtualBox NAT — единственный путь трафика хоста) |
 
 После правки конфигов: `sudo systemctl restart zabbix-server apache2` (frontend
 подхватывает конфиг сразу, сервер — после рестарта).

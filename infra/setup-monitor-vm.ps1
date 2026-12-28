@@ -8,6 +8,7 @@ param(
   [int]$SshPort = 2222,
   [int]$HttpPort = 8080,
   [string]$BindAddress = '127.0.0.1',
+  [string]$AgentBindAddress = '127.0.0.1',
   [int]$MemoryMB = 4096,
   [int]$Cpus = 2,
   [int]$DiskGB = 20,
@@ -77,6 +78,19 @@ public static class IsoStream
   [System.IO.File]::WriteAllBytes($IsoPath, $bytes)
 }
 
+# Applies a named NAT forward on a running VM; delete+add keeps re-runs idempotent
+# and lets a changed bind address take effect without recreating the VM.
+function Set-NatRule([string]$Name, [string]$Bind, [int]$HostPort, [int]$GuestPort) {
+  # PS 5.1 turns redirected native stderr into a terminating error under
+  # ErrorActionPreference=Stop; deleting an absent rule is an expected no-op.
+  $previousPreference = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  & $vbox controlvm $VmName natpf1 delete $Name 2>$null | Out-Null
+  $ErrorActionPreference = $previousPreference
+  & $vbox controlvm $VmName natpf1 "$Name,tcp,$Bind,$HostPort,,$GuestPort" | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "failed to apply NAT rule $Name" }
+}
+
 $vbox = Resolve-VBoxManage
 Log "using $vbox"
 foreach ($tool in @('ssh.exe', 'scp.exe', 'ssh-keygen.exe', 'curl.exe')) {
@@ -128,7 +142,6 @@ if (-not $vmExists) {
   Log "creating VM $VmName"
   & $vbox createvm --name $VmName --ostype Ubuntu_64 --register --basefolder $WorkDir | Out-Null
   & $vbox modifyvm $VmName --memory $MemoryMB --cpus $Cpus --vram 16 --nic1 nat `
-    --natpf1 "ssh,tcp,$BindAddress,$SshPort,,22" --natpf1 "http,tcp,$BindAddress,$HttpPort,,80" `
     --boot1 disk --boot2 dvd | Out-Null
   $vdiPath = Join-Path $WorkDir "$VmName.vdi"
   & $vbox clonemedium disk $imagePath $vdiPath --format VDI | Out-Null
@@ -144,6 +157,27 @@ $state = (& $vbox showvminfo $VmName --machinereadable | Select-String '^VMState
 if ($state -notmatch 'running') {
   Log 'starting VM headless'
   & $vbox startvm $VmName --type headless | Out-Null
+}
+
+Log 'applying NAT port forwards'
+Set-NatRule 'ssh' $BindAddress $SshPort 22
+Set-NatRule 'http' $BindAddress $HttpPort 80
+# 10051 serves active checks and trapper/sender; passive checks are outbound
+# from the server and need no forward.
+Set-NatRule 'agent-active' $AgentBindAddress 10051 10051
+
+if ($AgentBindAddress -ne '127.0.0.1') {
+  $firewallRuleName = 'Monitor agent active (TCP 10051)'
+  try {
+    if (-not (Get-NetFirewallRule -DisplayName $firewallRuleName -ErrorAction SilentlyContinue)) {
+      New-NetFirewallRule -DisplayName $firewallRuleName -Direction Inbound -Protocol TCP `
+        -LocalPort 10051 -RemoteAddress LocalSubnet -Action Allow | Out-Null
+      Log "Windows Firewall rule added: $firewallRuleName (LocalSubnet)"
+    }
+  } catch {
+    Log 'WARNING: could not add the firewall rule (needs an elevated shell). Run manually:'
+    Log "  New-NetFirewallRule -DisplayName '$firewallRuleName' -Direction Inbound -Protocol TCP -LocalPort 10051 -RemoteAddress LocalSubnet -Action Allow"
+  }
 }
 
 $sshArgs = @(
@@ -238,6 +272,7 @@ Write-Host "  VM:        $VmName (headless)"
 Write-Host "  SSH:       ssh -i `"$keyPath`" -p $SshPort ubuntu@$BindAddress"
 Write-Host "  Frontend:  http://${BindAddress}:${HttpPort}/zabbix  (Admin / see credentials.json)"
 Write-Host "  API:       $apiUrl"
+Write-Host "  Agent:     10051 bound to $AgentBindAddress (agent ServerActive = <this host's IP>:10051)"
 Write-Host "  SPA dev:   set VITE_API_TARGET=http://${BindAddress}:${HttpPort}/zabbix in web/.env.local"
 Write-Host ''
 Write-Host "  Stop:      VBoxManage controlvm $VmName acpipowerbutton"

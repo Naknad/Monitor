@@ -87,6 +87,7 @@ sudo ufw default deny incoming
 sudo ufw default allow outgoing
 sudo ufw allow from 10.0.2.0/24 to any port 22 proto tcp
 sudo ufw allow from 10.0.2.0/24 to any port 80 proto tcp
+sudo ufw allow from 10.0.2.0/24 to any port 10051 proto tcp
 sudo ufw --force enable
 
 printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' \
