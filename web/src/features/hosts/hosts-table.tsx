@@ -9,13 +9,15 @@ import { Badge } from '@/shared/ui/badge';
 import { Table, TBody, TD, TH, THead, TR } from '@/shared/ui/table';
 import type { Host } from './api';
 
-function Availability({ value }: { value: number }) {
+// Active-only agents report availability via active_available, not the passive
+// interface field; treat the host as available when either check type is up.
+function Availability({ available, activeAvailable }: { available: number; activeAvailable: number }) {
   const { t } = useI18n();
 
-  if (value === HOST_AVAILABLE_TRUE) {
+  if (available === HOST_AVAILABLE_TRUE || activeAvailable === HOST_AVAILABLE_TRUE) {
     return <Badge variant="success">{t('hosts.available')}</Badge>;
   }
-  if (value === HOST_AVAILABLE_FALSE) {
+  if (available === HOST_AVAILABLE_FALSE || activeAvailable === HOST_AVAILABLE_FALSE) {
     return <Badge variant="danger">{t('hosts.unavailable')}</Badge>;
   }
   return <Badge>{t('hosts.unknown')}</Badge>;
@@ -46,7 +48,7 @@ export function HostsTable({ hosts }: { hosts: Host[] }) {
             </TD>
             <TD>{host.groups.map((group) => group.name).join(', ')}</TD>
             <TD>
-              <Availability value={host.available} />
+              <Availability available={host.available} activeAvailable={host.active_available} />
             </TD>
             <TD>
               {host.status === HOST_STATUS_MONITORED ? (

@@ -38,7 +38,17 @@ if (-not $isAdmin) {
   exit
 }
 
-Log "server: ${ServerIP}:${ServerPort}, hostname: $Hostname"
+# An agent on the VM host itself must use loopback: connecting to the host's own
+# LAN IP through the VirtualBox NAT forward hairpins and corrupts the data
+# (server logs "missing header"). Remote agents keep the LAN IP.
+$serverAddr = $ServerIP
+$localIPs = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Select-Object -ExpandProperty IPAddress
+if ($localIPs -contains $ServerIP) {
+  $serverAddr = '127.0.0.1'
+  Log 'server IP belongs to this machine (agent on the VM host) - using 127.0.0.1 to avoid NAT hairpin'
+}
+
+Log "server: ${serverAddr}:${ServerPort}, hostname: $Hostname"
 
 $serviceName = 'Zabbix Agent 2'
 $installDir = Join-Path $env:ProgramFiles 'Zabbix Agent 2'
@@ -75,8 +85,8 @@ if ($existing) {
   Log 'installing (silent MSI)'
   $msiArgs = @(
     '/i', "`"$msiPath`"", '/qn', '/l*v', "`"$msiLog`"",
-    "SERVER=$ServerIP",
-    "SERVERACTIVE=${ServerIP}:${ServerPort}",
+    "SERVER=$serverAddr",
+    "SERVERACTIVE=${serverAddr}:${ServerPort}",
     "HOSTNAME=$Hostname",
     'LISTENPORT=10050',
     'ENABLEPATH=1',
@@ -101,8 +111,8 @@ function Set-ConfValue([string]$Name, [string]$Value) {
   Set-Content -Path $conf -Value $updated -Encoding ASCII
 }
 
-Set-ConfValue 'Server' $ServerIP
-Set-ConfValue 'ServerActive' "${ServerIP}:${ServerPort}"
+Set-ConfValue 'Server' $serverAddr
+Set-ConfValue 'ServerActive' "${serverAddr}:${ServerPort}"
 Set-ConfValue 'Hostname' $Hostname
 Set-ConfValue 'ListenPort' '10050'
 # HostMetadata drives server-side auto-registration (links the Windows active template).
@@ -128,7 +138,7 @@ $exe = Join-Path $installDir 'zabbix_agent2.exe'
 $ping = (& $exe -c $conf -t agent.ping 2>&1 | Out-String).Trim()
 Log "local item test agent.ping: $ping"
 
-$portTest = (Test-NetConnection $ServerIP -Port $ServerPort -WarningAction SilentlyContinue).TcpTestSucceeded
+$portTest = (Test-NetConnection $serverAddr -Port $ServerPort -WarningAction SilentlyContinue).TcpTestSucceeded
 Log "server port ${ServerPort} reachable: $portTest"
 
 Write-Host ''

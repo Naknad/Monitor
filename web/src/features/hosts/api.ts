@@ -9,12 +9,21 @@ const hostSchema = z.object({
   status: z.coerce.number(),
   maintenance_status: z.coerce.number(),
   available: z.coerce.number(),
+  active_available: z.coerce.number(),
   groups: z.array(z.object({ groupid: z.string(), name: z.string() })).default([]),
 });
 
 export type Host = z.infer<typeof hostSchema>;
 
-const OUTPUT_FIELDS = ['hostid', 'host', 'name', 'status', 'maintenance_status', 'available'];
+const OUTPUT_FIELDS = [
+  'hostid',
+  'host',
+  'name',
+  'status',
+  'maintenance_status',
+  'available',
+  'active_available',
+];
 
 const PAGE_SIZE = 100;
 

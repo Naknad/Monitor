@@ -79,6 +79,18 @@ guest and opens `http://127.0.0.1:8080/` (Monitor, not the Zabbix UI). Switches:
 browser. `-VmName`, `-WorkDir`, `-SshPort`, `-HttpPort`, `-BindAddress` mirror
 the setup script.
 
+## Stopping the server
+
+Double-click **`stop-monitor.bat`** (in `release/`, also dropped on the Desktop by
+the server installer). One self-contained, self-elevating script:
+
+- shuts the VM down gracefully (ACPI; waits up to ~90 s, then falls back to
+  `savestate` so no data is lost);
+- removes the logon autostart task `MonitorVmAutoStart`.
+
+To start again use the **Monitor** desktop shortcut or `start-monitor.ps1`. To
+restore autostart re-run `setup-monitor-vm.ps1 -AutoStart`.
+
 ## What it does
 
 1. Downloads the Ubuntu 24.04 cloud image (cached in `-WorkDir`).

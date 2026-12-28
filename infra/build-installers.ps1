@@ -99,18 +99,23 @@ $serverFiles = @(
   'install-monitor-server.ps1', 'install-monitor-server.cmd',
   'setup-monitor-vm.ps1', 'deploy-monitor-web.ps1', 'start-monitor.ps1',
   'provision-monitor.sh', 'monitor-web.sh', 'register-monitor-host.ps1',
-  'setup-monitor-autoreg.ps1', 'install-monitor-agent.ps1', 'sfx-stub.cs', 'build-agent-installer.ps1'
+  'setup-monitor-autoreg.ps1', 'install-monitor-agent.ps1', 'sfx-stub.cs', 'build-agent-installer.ps1',
+  'stop-monitor.bat'
 )
 $stageServer = New-StageDir 'server' $serverFiles $webZip
 New-SfxExe $stageServer (Join-Path $OutputDir 'Monitor-Server-Setup.exe') 'monitor-setup' 'install-monitor-server.cmd'
 
 & (Join-Path $infra 'build-agent-installer.ps1') -OutputExe (Join-Path $OutputDir 'Monitor-Agent-Setup.exe')
 
+Copy-Item (Join-Path $infra 'stop-monitor.bat') (Join-Path $OutputDir 'stop-monitor.bat') -Force
+
 Log 'done'
 Write-Host ''
 Write-Host "  Server:  $(Join-Path $OutputDir 'Monitor-Server-Setup.exe')"
 Write-Host "  Agent:   $(Join-Path $OutputDir 'Monitor-Agent-Setup.exe')"
+Write-Host "  Stop:    $(Join-Path $OutputDir 'stop-monitor.bat')"
 Write-Host ''
 Write-Host '  Server exe: double-click -> installs VirtualBox/OpenSSH if needed, creates the VM,'
 Write-Host '              deploys the bundled SPA, adds a desktop shortcut, opens the web UI.'
 Write-Host '  Agent exe:  double-click on a monitored PC -> type the server IP -> installs the agent.'
+Write-Host '  Stop bat:   double-click -> shuts down the VM and removes logon autostart.'

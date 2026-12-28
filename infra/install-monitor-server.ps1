@@ -172,6 +172,14 @@ try {
     Log 'You can build it later: infra\build-agent-installer.ps1 -ServerIP <this host LAN IP>'
   }
 
+  # Stop script on the Desktop: one double-click shuts the server down + removes autostart.
+  $stopBat = Join-Path $persist 'stop-monitor.bat'
+  if (Test-Path $stopBat) {
+    $desktopStop = Join-Path ([Environment]::GetFolderPath('Desktop')) 'stop-monitor.bat'
+    Copy-Item $stopBat $desktopStop -Force
+    Log "stop script ready: $desktopStop"
+  }
+
   $url = "http://${BindAddress}:${HttpPort}/"
   Log "Monitor is ready: $url"
   Log "login: Admin / admin_password from $(Join-Path $WorkDir 'credentials.json')"
