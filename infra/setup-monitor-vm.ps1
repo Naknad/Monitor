@@ -1,6 +1,7 @@
 ﻿# SPDX-License-Identifier: AGPL-3.0-only
-# Creates and provisions a headless VirtualBox appliance running Zabbix 8.0
-# (Ubuntu 24.04 cloud image + PostgreSQL). Idempotent: safe to re-run.
+# Creates and provisions a headless VirtualBox appliance: Zabbix 8.0 backend
+# (Ubuntu 24.04 cloud image + PostgreSQL) serving the Monitor SPA; the Zabbix
+# PHP UI is disabled, only api_jsonrpc.php remains. Idempotent: safe to re-run.
 [CmdletBinding()]
 param(
   [string]$VmName = 'Monitor',
@@ -13,6 +14,7 @@ param(
   [int]$Cpus = 2,
   [int]$DiskGB = 20,
   [string]$VBoxManage = '',
+  [string]$WebDist = '',
   [switch]$AutoStart
 )
 
@@ -222,7 +224,10 @@ Log 'provisioning Zabbix 8.0 + PostgreSQL (takes a few minutes)'
 & ssh.exe @sshArgs "bash /tmp/monitor-provision.sh '$($credentials.db_password)'"
 if ($LASTEXITCODE -ne 0) { throw 'guest provisioning failed' }
 
-$apiUrl = "http://${BindAddress}:${HttpPort}/zabbix/api_jsonrpc.php"
+& (Join-Path $PSScriptRoot 'deploy-monitor-web.ps1') -WorkDir $WorkDir -SshPort $SshPort `
+  -BindAddress $BindAddress -WebDist $WebDist
+
+$apiUrl = "http://${BindAddress}:${HttpPort}/api_jsonrpc.php"
 $version = Invoke-Api $apiUrl 'apiinfo.version' @{}
 Log "API reports Zabbix $version"
 
@@ -270,10 +275,10 @@ Log 'done'
 Write-Host ''
 Write-Host "  VM:        $VmName (headless)"
 Write-Host "  SSH:       ssh -i `"$keyPath`" -p $SshPort ubuntu@$BindAddress"
-Write-Host "  Frontend:  http://${BindAddress}:${HttpPort}/zabbix  (Admin / see credentials.json)"
+Write-Host "  Web UI:    http://${BindAddress}:${HttpPort}/  (Monitor SPA; Admin / see credentials.json)"
 Write-Host "  API:       $apiUrl"
 Write-Host "  Agent:     10051 bound to $AgentBindAddress (agent ServerActive = <this host's IP>:10051)"
-Write-Host "  SPA dev:   set VITE_API_TARGET=http://${BindAddress}:${HttpPort}/zabbix in web/.env.local"
+Write-Host "  SPA dev:   set VITE_API_TARGET=http://${BindAddress}:${HttpPort} in web/.env.local"
 Write-Host ''
+Write-Host "  Daily:     infra\start-monitor.ps1  (boots VM, redeploys SPA, opens the web UI)"
 Write-Host "  Stop:      VBoxManage controlvm $VmName acpipowerbutton"
-Write-Host "  Start:     VBoxManage startvm $VmName --type headless"

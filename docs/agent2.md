@@ -54,7 +54,28 @@ UFW-правило ограничено NAT-подсетью `10.0.2.0/24`: пр
 
 ## 2. Установка агента
 
-### Windows
+### Windows: автоматический установщик (рекомендуется)
+
+На наблюдаемой машине из каталога репозитория:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File infra\install-monitor-agent.ps1 192.168.1.10
+```
+
+Либо двойной клик по `infra\install-monitor-agent.cmd` — скрипт спросит IP сервера.
+Что делает скрипт (один запуск, UAC подтверждается один раз):
+
+- скачивает MSI agent 2 8.0.1 с официального CDN Zabbix (кэш в `%TEMP%`);
+- ставит службу молча: `Hostname` = имя компьютера, `Server`/`ServerActive` =
+  указанный IP, порт 10051, автозапуск службы;
+- создаёт узкое правило брандмауэра: входящий TCP 10050 только с IP сервера;
+- перезапускает службу, проверяет `agent.ping` и доступность порта сервера.
+
+Повторный запуск с другим IP переконфигурирует существующий агент. Параметры:
+`-ServerPort` (10051), `-Hostname` (по умолчанию имя компьютера), `-Version` (8.0.1).
+Далее — регистрация хоста (раздел 3).
+
+### Windows: вручную (альтернатива)
 
 1. Скачайте MSI **Zabbix agent 2** (Windows, amd64, версия 8.0):
    <https://www.zabbix.com/download_agents>.
@@ -103,15 +124,25 @@ LAN-IP хоста с VM — соединения из VM выходят чере
 
 ## 3. Регистрация хоста в Monitor
 
-Создание хостов в SPA пока не реализовано — используйте PHP-интерфейс appliance:
-**http://127.0.0.1:8080/zabbix** → *Data collection → Hosts → Create host*.
+Создание хостов в SPA пока не реализовано, PHP-интерфейс на appliance отключён —
+регистрация идёт через JSON-RPC API скриптом (запускать на хосте с VM, где лежит
+`credentials.json`):
 
-| Поле | Значение |
+```powershell
+powershell -ExecutionPolicy Bypass -File infra\register-monitor-host.ps1 `
+  -Hostname workstation-01 -AgentIp 192.168.1.20 -Os Windows -Active
+```
+
+| Параметр | Значение |
 |---|---|
-| Host name | точно совпадает с `Hostname` агента |
-| Templates | `Linux by Zabbix agent` / `Windows by Zabbix agent` (пассивные) или `... by Zabbix agent active` (активные) |
-| Host groups | например `Linux servers` / `Windows servers` |
-| Interfaces | Agent: LAN-IP машины с агентом, порт 10050. Если агент на самом хосте с VM — IP `10.0.2.2` (NAT-алиас хоста). Для только активных проверок интерфейс не используется, но обязателен формой |
+| `-Hostname` | точно совпадает с `Hostname` агента |
+| `-AgentIp` | LAN-IP машины с агентом. Если агент на самом хосте с VM — `10.0.2.2` (NAT-алиас хоста) |
+| `-Os` | `Windows` (по умолчанию) или `Linux` — выбирает шаблон `Windows/Linux by Zabbix agent` и группу `Windows/Linux servers` (группа создаётся при отсутствии) |
+| `-Active` | добавить суффикс ` active` к шаблону (активные проверки, рекомендуются) |
+
+Скрипт создаёт хост с agent-интерфейсом (порт 10050) и линкует шаблон; для только
+активных проверок интерфейс не используется. Повторный запуск для существующего
+хоста — no-op.
 
 ## 4. Проверка
 

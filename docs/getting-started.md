@@ -21,22 +21,37 @@
 
 ### Вариант A — appliance одной командой (рекомендуется)
 
-Из корня репозитория:
+Проще всего — установщик **`Monitor-Server-Setup.exe`** (собирается
+`infra\build-installers.ps1`, лежит в `release/`): двойной клик, UAC — и он сам
+ставит VirtualBox/OpenSSH при отсутствии, разворачивает VM со встроенным SPA
+(Node.js на целевой машине не нужен), открывает порт агента для локальной сети,
+добавляет ярлык Monitor и открывает веб-интерфейс. Подробности —
+[infra/README.md](../infra/README.md).
+
+Из корня репозитория (скриптовый путь, нужен Node.js для сборки SPA):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File infra\setup-monitor-vm.ps1
 ```
 
-Скрипт скачает Ubuntu 24.04 cloud-образ, создаст headless VM, установит Zabbix 8.0
-(server + frontend + agent2) на PostgreSQL 16, применит hardening, заменит дефолтный
-пароль Admin сгенерированным и проверит API. Подробности и параметры —
+Скрипт скачает Ubuntu 24.04 cloud-образ, создаст headless VM, установит бэкенд
+Zabbix 8.0 (server + agent2) на PostgreSQL 16, применит hardening, соберёт SPA
+(`web/`) и развернёт её в VM, заменит дефолтный пароль Admin сгенерированным и
+проверит API. PHP-интерфейс Zabbix отключён: Apache отдаёт только SPA и
+`api_jsonrpc.php`. Подробности и параметры —
 [infra/README.md](../infra/README.md) и [configuration.md](configuration.md).
 
 По умолчанию доступно только с localhost:
 
-- frontend: `http://127.0.0.1:8080/zabbix`
-- API: `http://127.0.0.1:8080/zabbix/api_jsonrpc.php`
+- веб-интерфейс Monitor (SPA): `http://127.0.0.1:8080/`
+- API: `http://127.0.0.1:8080/api_jsonrpc.php`
 - SSH: `ssh -i <WorkDir>\vm_key -p 2222 ubuntu@127.0.0.1`
+
+Повседневный запуск (поднять VM, пересобрать и развернуть SPA, открыть браузер):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File infra\start-monitor.ps1
+```
 
 Логин и пароль Admin — в `<WorkDir>\credentials.json` (каталог с user-only ACL).
 Для стокового Zabbix дефолт `Admin/zabbix`: смените пароль сразу после первого входа.
@@ -62,7 +77,7 @@ copy .env.example .env.local   # Windows; в POSIX: cp .env.example .env.local
 В `.env.local` укажите адрес frontend бэкенда (допускается префикс пути):
 
 ```ini
-VITE_API_TARGET=http://127.0.0.1:8080/zabbix
+VITE_API_TARGET=http://127.0.0.1:8080
 ```
 
 Дев-сервер проксирует `/api_jsonrpc.php` на этот адрес, поэтому CORS не нужен.
@@ -131,7 +146,7 @@ server {
     }
 
     location /api_jsonrpc.php {
-        proxy_pass http://127.0.0.1:8080/zabbix/api_jsonrpc.php;
+        proxy_pass http://127.0.0.1:8080/api_jsonrpc.php;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
     }
